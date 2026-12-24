@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: proposes-before-building
+expected_outcome: |
+  The agent searches the archive for a web toggle, proposes 2-4 options with direct links, licence and a reason tied to the dark, calm style, recommends one, and waits for the choice without writing or installing anything.

@@ -1,0 +1,64 @@
+# Sources: connect, update, tag
+
+- [Set up](#set-up)
+- [GitHub stars](#github-stars)
+- [X likes](#x-likes)
+- [Any other source](#any-other-source)
+- [Tags](#tags)
+
+## Set up
+
+`taste setup --home <folder>` chooses where the archive lives (default `~/.buongusto`). It can grow with videos: suggest an external disk if the user has one. Settings and permissions are in `~/.config/buongusto/config.json`.
+
+Ask before connecting each source, then `taste allow <source>`. Until then the script refuses to import from it.
+
+## GitHub stars
+
+Needs `gh`, signed in by the user (`gh auth login`).
+
+1. `taste github` reads new stars and guesses which ones are component libraries. Check the list it prints and fix wrong tags: `taste tag gh:owner/repo --tags component-library,react,motion`. The platform tag (`react`, `vue`, `compose`, `swiftui`, `react-native`, `flutter`) decides where its components are offered.
+2. `taste libs` rebuilds the index of component pages from each library's sitemap, or from its source files. `--lib owner/repo` does one. If a site is down it keeps the old index; `--force` overrides that when a library really shrank.
+
+More than a month since the last index? Offer to refresh it.
+
+## X likes
+
+Two ways. Tell the user about both and let them choose.
+
+**Official archive**, the safest and the only complete one. The user asks X for it (Settings → Your account → Download an archive of your data), then: `taste import-x-archive <folder>/data/like.js`. It has text and links; `taste media <id>` fetches pictures later.
+
+**From the page**, for recent likes. X's terms restrict automated collection, so say it plainly and let the user decide. It needs a browser you can drive where **the user** has signed in.
+1. Open `https://x.com/i/history/likes`. If a sign-in page appears, ask the user to sign in. Never type credentials.
+2. Run `scripts/collect_x.js` in the page, then `window.__known = new Set(<output of taste known-x 80>)`.
+3. Repeat `await window.__run(30000)`: about 15 new likes each time. Stop when `hitKnown > 0`, when `stale` stays high, or at 300 likes in a session.
+4. Export 65 at a time with `JSON.stringify(window.__export(0,65))`, write each block to a temporary JSON file, then `taste import-x <file>`.
+
+If X shows a warning or a challenge, stop and tell the user.
+
+## Any other source
+
+Threads, Instagram saves, Pinterest boards, Dribbble, Are.na, bookmarks. Prefer the service's own export ("download your information"). Otherwise read the page the user has open, at reading pace, with the same limits as X.
+
+Write a JSON list, only `url` is required, then `taste import <file> --source threads`:
+
+```json
+[{"url": "https://…", "author": "Ann", "handle": "@ann", "text": "…", "images": ["https://…"],
+  "video": true, "poster": "https://…", "links": [], "tags": "footer,big-type", "created": "2026-01-31"}]
+```
+
+One link the user hands over needs no connection: `taste add <url> --note "…" --tags …`.
+
+## Tags
+
+Tags make posts without text findable. Keep one vocabulary, in English, lowercase:
+
+- **component**: footer, navbar, tabbar, dock, hero, card, pricing, paywall, onboarding, toggle, button, tooltip, sidebar, accordion, sheet, toast, input, slider, carousel, chart, dashboard, chat, player, widget, icon, logo, typeface, typography, brand-identity, poster, deck, illustration, mascot, character, 3d, landing, portfolio, app-screen, component, component-library, design-system;
+- **style**: big-type, monochrome, colorful, gradient, glass, neumorphic, editorial, minimal, grid-lines, technical-drawing, hud, ascii, pixel, isometric, photo-led, dark;
+- **medium and platform**: web, ios, swiftui, android, compose, material, react, vue, react-native, flutter, macos, motion, interaction, sound, shader;
+- **resource**: ai-skill, ai-ui, anti-slop, resource-list, tool, app, product-design;
+- **non-design** for news, games and fan art, which searches leave out; **unclear** when you cannot tell.
+
+In bulk:
+1. `taste contact --limit 200` makes numbered sheets of untagged likes, 16 per image, and a `legend.json`;
+2. look at the sheets and write `{"1": "footer,big-type", "2": "…"}`;
+3. `taste tag-batch file.json --legend <archive>/contact/legend.json`.

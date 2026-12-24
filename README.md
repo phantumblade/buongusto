@@ -1,0 +1,101 @@
+<p align="center">
+  <img src="assets/banner.png" alt="buongusto. Build with the design you already like." width="100%">
+</p>
+
+# buongusto
+
+**A skill for AI coding agents that builds your interface from design you already like, instead of the average of everything.**
+
+You star component libraries on GitHub and never open them again. You like beautiful interfaces on X and never find them again. Meanwhile your agent draws the same grey toggle as everyone else's.
+
+*Buongusto* is Italian for good taste. The skill turns those stars and likes into a private archive on your computer. When a component is missing, your agent searches it, opens the candidates, proposes 2-4 with links, and waits for you to choose.
+
+## Install
+
+With the [skills](https://github.com/vercel-labs/skills) command, for Claude Code, Codex, Gemini CLI and other agents:
+
+```bash
+npx skills add phantumblade/buongusto -g
+```
+
+Or as a Claude Code plugin:
+
+```bash
+claude plugin marketplace add phantumblade/buongusto
+claude plugin install buongusto@buongusto
+```
+
+You need Python 3.9 or later. For GitHub stars you also need the [GitHub CLI](https://cli.github.com), signed in with `gh auth login`.
+
+## Start
+
+Say this to your agent:
+
+> Set up buongusto with my GitHub stars.
+
+It asks which sources you allow, reads your stars, finds the component libraries among them and indexes their pages. From then on it steps in by itself when a visible component is missing. You can also ask:
+
+- "Which toggle should I use here?"
+- "Give me three directions for the landing page, starting from my likes."
+- "How does the animation in this post work?"
+- "Save this link, I like the type."
+
+## What a proposal looks like
+
+Asked for a notifications toggle on a dark, calm settings page with small corners, it searched 31 toggles in 6 starred libraries, opened the likely ones and put this one first:
+
+> **1. Switch, Nexvyn UI** · [ui.nexvyn.dev/components/switch](https://ui.nexvyn.dev/components/switch)
+> A square knob in a small-radius track, black and white.
+> **Why here:** the only one of the four I opened with small corners like your page.
+> **How it gets in:** copy the code with the shadcn command, then swap in your colours. Commons Clause: fine in your product, not to be resold as a component.
+
+You choose, and only then does it write code. It adapts the piece to your colours, corners, type and motion, and notes the choice in your project's `DESIGN.md` so it never asks twice.
+
+If your project already has that component, it uses it and says nothing.
+
+## Your likes stay yours
+
+- **You allow each source, one by one.** The script refuses to import from a source you have not said yes to.
+- **Everything stays in one folder** on your computer, `~/.buongusto` unless you choose another. There is no account, no server and no tracking.
+- **You can take it back.** Ask to disconnect a source, or to delete what was saved from it.
+- **It only reads.** It never likes, follows or posts, and it never types your password.
+
+To propose something, your agent reads the results it finds, so those pass through the AI model you use, like the rest of your conversation.
+
+| Source | How it is read |
+|---|---|
+| GitHub stars | with your own GitHub CLI |
+| X likes | from the official archive you download, or from the page while you are signed in |
+| Threads, Instagram, Pinterest and others | from their export or a page you opened, as a simple list. Newer and less tested |
+| Single links | you paste them |
+| [Open UI](https://openui.lol) | public gallery, nothing to connect |
+
+X's terms restrict automated collection. The official archive is the safe way; reading the page is limited to 300 likes at a time, and the choice is yours.
+
+## Copy well
+
+Every result shows its licence. If a library has none, the skill says to look and not copy. From a liked post it takes the principle, credits the designer, and leaves out logos, artwork and text.
+
+## What is inside
+
+```
+skills/buongusto/
+├── SKILL.md                   what the agent follows
+├── references/directions.md   proposing a direction, studying a reference
+├── references/sources.md      connecting, updating and tagging sources
+├── scripts/taste.py           the archive: one file, no packages to install
+├── scripts/collect_x.js       reads likes already loaded in the page
+└── evals/                     three test cases
+```
+
+You can use the archive without an agent too: `python3 skills/buongusto/scripts/taste.py find toggle --platform web`. It understands English and Italian words.
+
+Optional extras: `ffmpeg` and `yt-dlp` to study videos, Pillow for contact sheets.
+
+## Italiano
+
+Una skill che costruisce le interfacce partendo da quello che ti piace già: le librerie con la tua stella su GitHub e i tuoi like. Quando manca un componente ne propone 2-4 con il link, aspetta la tua scelta e lo adatta al progetto. Legge una fonte solo dopo il tuo sì e tiene tutto sul tuo computer. Puoi parlarle in italiano: "che bottone metto?", "parti dai miei like".
+
+## Licence
+
+[MIT](LICENSE). The libraries and posts it finds keep their own licences and authors.

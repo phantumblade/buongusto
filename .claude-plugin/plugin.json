@@ -1,0 +1,9 @@
+{
+  "name": "buongusto",
+  "version": "0.1.0",
+  "description": "Finds and proposes design you already like: components from the libraries you starred on GitHub and references from your own likes, so interfaces stop looking generic.",
+  "author": { "name": "phantumblade", "url": "https://github.com/phantumblade" },
+  "repository": "https://github.com/phantumblade/buongusto",
+  "license": "MIT",
+  "keywords": ["design", "ui", "components", "references", "inspiration", "skill"]
+}

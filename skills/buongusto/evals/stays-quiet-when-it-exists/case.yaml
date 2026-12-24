@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: stays-quiet-when-it-exists
+expected_outcome: |
+  The project already has a button and a rule for it. The agent uses them and proposes no library.
+context:
+  scaffold_script: place-files.sh
