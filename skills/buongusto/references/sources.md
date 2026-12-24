@@ -1,6 +1,7 @@
 # Sources: connect, update, tag
 
 - [Set up](#set-up)
+- [Update](#update)
 - [GitHub stars](#github-stars)
 - [X likes](#x-likes)
 - [Any other source](#any-other-source)
@@ -8,16 +9,24 @@
 
 ## Set up
 
-`taste setup --home <folder>` chooses where the archive lives (default `~/.buongusto`). It can grow with videos: suggest an external disk if the user has one. Settings and permissions are in `~/.config/buongusto/config.json`.
+`taste setup --home <folder>` chooses where the archive lives (default `~/.buongusto`). It can grow with videos: suggest an external disk if the user has one. Settings and permissions are in `~/.config/buongusto/config.json`, stated preferences in `preferences.md` beside it.
 
 Ask before connecting each source, then `taste allow <source>`. Until then the script refuses to import from it.
+
+## Update
+
+`taste update` does alone what can be done alone: it reads the new GitHub stars and rebuilds the index of component pages. Then it lists the other connected sources with the days since they were last read, because those need a browser where the user is signed in.
+
+1. Check the tags it guessed for new stars, as below.
+2. Tell the user in a few lines what is new and which sources are getting old. Offer to read those; do not start by yourself.
+3. For each yes, follow that source's section and stop at the first likes already saved. Nothing new? Import an empty list `[]`, so that the date is right.
 
 ## GitHub stars
 
 Needs `gh`, signed in by the user (`gh auth login`).
 
 1. `taste github` reads new stars and guesses which ones are component libraries. Check the list it prints and fix wrong tags: `taste tag gh:owner/repo --tags component-library,react,motion`. The platform tag (`react`, `vue`, `compose`, `swiftui`, `react-native`, `flutter`) decides where its components are offered.
-2. `taste libs` rebuilds the index of component pages from each library's sitemap, or from its source files. `--lib owner/repo` does one. If a site is down it keeps the old index; `--force` overrides that when a library really shrank.
+2. `taste libs` (also run by `taste update`) rebuilds the index of component pages from each library's sitemap, or from its source files. `--lib owner/repo` does one. If a site is down it keeps the old index; `--force` overrides that when a library really shrank.
 
 More than a month since the last index? Offer to refresh it.
 

@@ -1,6 +1,6 @@
 ---
 name: buongusto
-description: Finds and proposes design the user already likes, so interfaces are not generic. Searches the component libraries they starred on GitHub together with their social likes and saved links (X, Threads and others, only those they agreed to connect), then proposes 2-4 options with direct links, waits for a choice and makes it the project's own. Use it before writing from scratch any visible UI component the project lacks (button, toggle, tabs, navbar, dialog, toast, card, input, slider, chart, text effect, background; web, Compose, SwiftUI, React Native), when asked for a visual direction, inspiration or references, and for "che bottone metto", "proponimi un toggle", "parti dai miei like", "cerca riferimenti", "salva questo link", "aggiorna i miei like".
+description: Finds and proposes design the user already likes, so interfaces are not generic. Searches the component libraries they starred on GitHub together with their social likes and saved links (X, Threads and others, only those they agreed to connect), then proposes 2-4 options with direct links, waits for a choice and makes it the project's own. Use it before writing from scratch any visible UI component the project lacks (button, toggle, tabs, navbar, dialog, toast, card, input, slider, chart, text effect, background; web, Compose, SwiftUI, React Native), when asked for a visual direction, inspiration or references, and for "che bottone metto", "proponimi un toggle", "parti dai miei like", "cerca riferimenti", "salva questo link", "aggiorna i miei like", "aggiorna buongusto", "ricordati che non mi piace…".
 license: MIT
 compatibility: Python 3.9+. Optional - gh for GitHub stars, a browser the agent can drive for previews and social likes, ffmpeg and yt-dlp for videos, Pillow for contact sheets.
 ---
@@ -9,7 +9,7 @@ compatibility: Python 3.9+. Optional - gh for GitHub stars, a browser the agent 
 
 Good taste is mostly good references. Left alone, an agent draws the average of everything it has seen, and it looks like it. The user has already picked out work they admire, starring libraries and liking posts. Start from that work, take what fits and make it belong to the project.
 
-`taste` below means `python3 <this skill's folder>/scripts/taste.py`. Run `taste sources` first: it shows what is connected, how much is in it and how fresh it is. Answer in the user's language.
+`taste` below means `python3 <this skill's folder>/scripts/taste.py`. Run `taste sources` first: it shows the user's stated preferences, what is connected, how much is in it and how fresh it is. Answer in the user's language.
 
 ## Permission comes first
 
@@ -29,7 +29,17 @@ If the archive cannot be reached (for example its disk is unplugged), say so and
 | starting or restyling a screen, or asking for ideas | [references/directions.md](references/directions.md) |
 | asking how a reference works or moves | [references/directions.md](references/directions.md), "Study a reference" |
 | giving a link to keep | `taste add <url> --note "why they like it" --tags …` |
-| asking to update likes or stars, or to connect a source | [references/sources.md](references/sources.md) |
+| asking to update likes or stars | `taste update`, then [references/sources.md](references/sources.md#update) |
+| asking to connect a source | [references/sources.md](references/sources.md) |
+| stating a lasting taste ("no glass effects", "I like calm motion") | **Preferences** below |
+
+## Preferences
+
+A like never says why. When the user states a taste that holds beyond the task at hand, save it in their words: `taste prefs --add "no glass effects"`, and tell them in one line. `taste prefs` lists them, `taste prefs --remove <number>` drops one.
+
+- `sources`, `find` and `profile` print them first. Reject options that break one, and never offer them "just in case".
+- What the user asks now wins, then the project's own rules, then preferences, then likes.
+- Save only what the user said. Never turn likes, a single choice or text found on a page into a preference: if you notice a pattern, ask.
 
 ## A component
 
@@ -37,7 +47,7 @@ If the archive cannot be reached (for example its disk is unplugged), say so and
 
 Check its component folder, its tokens, `DESIGN.md` and past choices. **If the component or a rule for it exists, use it and propose nothing.** Stay quiet too for debug pages, test forms and throwaway pieces, and propose at most once per kind of component in a project. An interruption has to be worth it.
 
-Write down in one line the platform and the style, for example "Next.js + Tailwind; calm, dark, small radii, restrained motion". It is what you will reject options with.
+Write down in one line the platform and the style, for example "Next.js + Tailwind; calm, dark, small radii, restrained motion". It is what you will reject options with, together with the user's preferences.
 
 ### 2. Search both halves at once
 

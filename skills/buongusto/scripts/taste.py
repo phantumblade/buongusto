@@ -29,6 +29,7 @@ import urllib.request
 from datetime import datetime, timezone
 
 CONFIG = os.path.expanduser(os.environ.get("BUONGUSTO_CONFIG", "~/.config/buongusto/config.json"))
+PREFS = os.path.join(os.path.dirname(CONFIG), "preferences.md")  # beside the settings: known even with the archive's disk unplugged
 UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36"
 TWITTER_EPOCH_MS = 1288834974657  # X post ids carry their date, counted from this moment
 
@@ -40,6 +41,14 @@ def die(msg):
 
 def now():
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def ago(date):
+    """'2026-01-31…' -> 'today', '1 day ago', '12 days ago'"""
+    if not date:
+        return "never"
+    days = (datetime.now(timezone.utc).date() - datetime.strptime(date[:10], "%Y-%m-%d").date()).days
+    return "today" if days < 1 else f"{days} day{'s' if days > 1 else ''} ago"
 
 
 # ---------- settings and permissions ----------
@@ -71,6 +80,12 @@ def allowed(source):
 def need(source):
     if not allowed(source):
         die(f"'{source}' is not connected. Ask the user first; if they say yes: taste.py allow {source}")
+
+
+def mark_read(source):
+    """Remember when a source was last read, even if nothing new came out of it."""
+    CFG["sources"][source]["read"] = now()[:10]
+    save_config(CFG)
 
 
 def source_name(s):
@@ -122,7 +137,56 @@ def cmd_forget(args):
     print(f"{s}: {len(ids)} items deleted (analysis cards are kept)")
 
 
+def load_prefs():
+    try:
+        with open(PREFS, encoding="utf-8") as f:
+            return [line[2:].strip() for line in f if line.startswith("- ") and line[2:].strip()]
+    except FileNotFoundError:
+        return []
+
+
+def show_prefs():
+    prefs = load_prefs()
+    if prefs:
+        print("PREFERENCES (the user's own words: they come before likes)")
+        for n, text in enumerate(prefs, 1):
+            print(f"  {n}. {text}")
+        print()
+
+
+def cmd_prefs(args):
+    """Lasting taste the user stated in words. A plain list, so it can be edited by hand too."""
+    prefs = load_prefs()
+    if args.add:
+        text = re.sub(r"\s+", " ", args.add).strip()
+        if not text:
+            die("nothing to save")
+        if text.lower() in (p.lower() for p in prefs):
+            print(f"already there: {text}")
+        else:
+            os.makedirs(os.path.dirname(PREFS), exist_ok=True)
+            old = open(PREFS, encoding="utf-8").read() if os.path.exists(PREFS) else "# What I like and what I don't\n\n"
+            with open(PREFS, "w", encoding="utf-8") as f:
+                f.write(old + ("" if old.endswith("\n") else "\n") + f"- {text}\n")
+            print(f"saved: {text}")
+    elif args.remove is not None:
+        if not 1 <= args.remove <= len(prefs):
+            die(f"there is no preference {args.remove}: run `prefs` to see the numbers")
+        with open(PREFS, encoding="utf-8") as f:
+            lines = f.readlines()
+        del lines[[i for i, line in enumerate(lines) if line.startswith("- ") and line[2:].strip()][args.remove - 1]]
+        with open(PREFS, "w", encoding="utf-8") as f:
+            f.writelines(lines)
+        print(f"removed: {prefs[args.remove - 1]}")
+    elif prefs:
+        show_prefs()
+        print(f"file: {PREFS}")
+    else:
+        print("no preferences yet: `prefs --add \"…\"` when the user states a lasting one")
+
+
 def cmd_sources(args):
+    show_prefs()
     print(f"archive: {HOME}{'' if os.path.isdir(HOME) else '  (not there yet, or its disk is not connected)'}")
     counts = {}
     if os.path.exists(DB):
@@ -134,7 +198,11 @@ def cmd_sources(args):
     for s in sorted(set(CFG["sources"]) | set(counts)):
         r = counts.get(s)
         state = "connected" if allowed(s) else "NOT connected"
-        print(f"{s:10s} {state:14s} " + (f"{r['n']} items, {r['t']} tagged, last added {r['a'][:10]}" if r else "empty"))
+        if not os.path.exists(DB):  # nothing to count, which is not the same as nothing saved
+            print(f"{s:10s} {state}")
+            continue
+        read = CFG["sources"].get(s, {}).get("read") or (r["a"] if r else None)
+        print(f"{s:10s} {state:14s} " + (f"{r['n']} items, {r['t']} tagged" if r else "empty") + ("" if s == "manual" else f", last read {ago(read)}"))
     if not CFG["sources"]:
         print("no source connected yet: ask the user which ones they allow")
 
@@ -270,12 +338,13 @@ def cmd_github(args):
             }):
                 new.append((r["full_name"], tags, (r.get("description") or "")[:90]))
     db.commit()
+    mark_read("github")
     total = db.execute("SELECT count(*) FROM items WHERE source='github'").fetchone()[0]
     print(f"GitHub: {len(new)} new, {total} in the archive")
     for name, tags, desc in new:
         print(f"  {name}  [{tags or 'no tags'}]  {desc}")
     if new:
-        print("check the guessed tags (`tag gh:owner/repo --tags …`), then run `libs`")
+        print("check the guessed tags: `tag gh:owner/repo --tags …`, then `libs --lib owner/repo` for the ones you changed")
 
 
 def clean_markdown(md):
@@ -330,6 +399,7 @@ def cmd_import_x(args):
             "liked": t.get("seen") or now(), "text": t.get("text", ""), "media": json.dumps(media),
             "links": json.dumps(t.get("links", [])), "extra": json.dumps(extra)})
     db.commit()
+    mark_read("x")
     print(f"X: {new} new of {len(data)} read")
 
 
@@ -351,6 +421,7 @@ def cmd_import_x_archive(args):
             "created": snowflake_date(tid), "text": like.get("fullText", ""), "media": "[]", "links": "[]",
             "extra": json.dumps({"from_archive": True})})
     db.commit()
+    mark_read("x")
     print(f"X archive: {new} new")
 
 
@@ -385,6 +456,7 @@ def cmd_import(args):
     data = json.load(open(args.file, encoding="utf-8"))
     done = [save_link(db, s, it) for it in data]
     db.commit()
+    mark_read(s)
     print(f"{s}: {sum(1 for d in done if d and d[1])} new of {len(data)} read" +
           (f", {done.count(None)} skipped without a web address" if None in done else ""))
 
@@ -583,6 +655,32 @@ def cmd_libs(args):
     print(f"total: {db.execute('SELECT count(*) FROM components').fetchone()[0]}")
 
 
+# ---------- everything at once ----------
+
+def cmd_update(args):
+    """What can be refreshed alone is refreshed; what needs the user's browser is listed, with how old it is."""
+    connected = [s for s in sorted(CFG["sources"]) if allowed(s) and s != "manual"]
+    if not connected:
+        die("no source connected yet: ask the user which ones they allow")
+    db = connect()
+    failed = False
+    if "github" in connected:
+        try:
+            cmd_github(argparse.Namespace(refresh=False))
+            print("\nreading the component pages of the starred libraries…")
+            cmd_libs(argparse.Namespace(lib=None, force=False))
+        except SystemExit:  # the reason is already on screen: the other sources still deserve their line
+            failed = True
+    browser = [s for s in connected if s != "github"]
+    if browser:
+        print("\nTO READ WITH THE USER (this script has no access to their accounts, see references/sources.md)")
+        for s in browser:
+            r = db.execute("SELECT count(*) n, max(added) a FROM items WHERE source=?", (s,)).fetchone()
+            print(f"  {s:10s} {r['n']} items, last read {ago(CFG['sources'][s].get('read') or r['a'])}")
+    if failed:
+        die("GitHub was not updated: what was saved before is still there")
+
+
 # ---------- searching ----------
 
 def expand(words):
@@ -632,6 +730,7 @@ def cmd_find(args):
     """One question, both halves of the archive: components to adopt and liked work to learn from."""
     db = connect()
     kinds, extra, terms = expand(args.words)
+    show_prefs()
     print(f"looking for: {', '.join(kinds + extra)}")
     if allowed("github"):
         lic = {r["id"][3:]: json.loads(r["extra"] or "{}").get("license") for r in db.execute("SELECT id, extra FROM items WHERE source='github'")}
@@ -691,6 +790,7 @@ def cmd_search(args):
 def cmd_profile(args):
     """What the likes say about the user's taste, to rule out what clashes with it."""
     db = connect()
+    show_prefs()
     ok = [s for s in ["manual", *CFG["sources"]] if allowed(s) and s != "github"]
     rows = db.execute(f"SELECT handle, tags FROM items WHERE source IN ({','.join('?' * len(ok))}) AND coalesce(tags,'') NOT LIKE '%non-design%'", ok).fetchall()
     tags = collections.Counter(t for r in rows for t in (r["tags"] or "").split(",") if t and t != "unclear")
@@ -919,6 +1019,8 @@ def main():
     cmd("allow", cmd_allow, "connect a source, after the user said yes", a("source"))
     cmd("deny", cmd_deny, "disconnect a source", a("source"))
     cmd("forget", cmd_forget, "delete what was saved from a source", a("source"), a("--yes", **yes))
+    cmd("update", cmd_update, "refresh GitHub stars and libraries, and list what else is getting old")
+    cmd("prefs", cmd_prefs, "lasting taste the user stated in words", a("--add", metavar="TEXT"), a("--remove", type=int, metavar="NUMBER"))
     cmd("find", cmd_find, "components and liked work for one need", a("words", nargs="+"),
         a("--platform", choices=["web", "vue", "compose", "android-view", "swiftui", "react-native", "flutter"]),
         a("--per-lib", type=int, default=5), a("--likes", type=int, default=12))

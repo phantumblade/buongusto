@@ -53,10 +53,32 @@ You choose, and only then does it write code. It adapts the piece to your colour
 
 If your project already has that component, it uses it and says nothing.
 
+## Tell it what you like
+
+A like never says why. Say it once, and it counts in every project:
+
+> Remember that I don't want glass effects, and that motion should stay calm.
+
+Your words go into a small text file you can read and edit, `~/.config/buongusto/preferences.md`. They come before your likes; what you ask in the moment and the rules of the project come before them.
+
+## Keep it fresh
+
+**Your taste.** Say "update buongusto". It reads your new stars and refreshes the libraries by itself, then tells you which other sources are getting old. Those are read only with you, in a browser where you are signed in.
+
+**The skill itself**, depending on how you installed it:
+
+```bash
+npx skills update buongusto -g
+```
+
+```bash
+claude plugin update buongusto@buongusto
+```
+
 ## Your likes stay yours
 
 - **You allow each source, one by one.** The script refuses to import from a source you have not said yes to.
-- **Everything stays in one folder** on your computer, `~/.buongusto` unless you choose another. There is no account, no server and no tracking.
+- **Everything stays on your computer.** The archive is in one folder, `~/.buongusto` unless you choose another; settings and preferences are in `~/.config/buongusto`. There is no account, no server and no tracking.
 - **You can take it back.** Ask to disconnect a source, or to delete what was saved from it.
 - **It only reads.** It never likes, follows or posts, and it never types your password.
 
@@ -94,7 +116,7 @@ Optional extras: `ffmpeg` and `yt-dlp` to study videos, Pillow for contact sheet
 
 ## Italiano
 
-Una skill che costruisce le interfacce partendo da quello che ti piace già: le librerie con la tua stella su GitHub e i tuoi like. Quando manca un componente ne propone 2-4 con il link, aspetta la tua scelta e lo adatta al progetto. Legge una fonte solo dopo il tuo sì e tiene tutto sul tuo computer. Puoi parlarle in italiano: "che bottone metto?", "parti dai miei like".
+Una skill che costruisce le interfacce partendo da quello che ti piace già: le librerie con la tua stella su GitHub e i tuoi like. Quando manca un componente ne propone 2-4 con il link, aspetta la tua scelta e lo adatta al progetto. Legge una fonte solo dopo il tuo sì e tiene tutto sul tuo computer. Puoi parlarle in italiano: "che bottone metto?", "parti dai miei like", "aggiorna buongusto", "ricordati che non mi piace l'effetto vetro".
 
 ## Licence
 
