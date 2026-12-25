@@ -59,7 +59,14 @@ Never offer a library made for another platform: a React component is useless in
 
 ### 3. See them for real
 
-Names lie. Pick 5-6 candidates that suit the style, open each link in the browser you can drive, and look. Hover, click, use the keyboard: movement is half of the choice. For liked work, `taste media <id>` downloads the images or video to look at. With no browser, read the page and say in the proposal that you have not seen it.
+Names lie. **Propose only what you have opened in this conversation**: `find` gives names and links, not what a component looks like or how it moves.
+
+Pick 5-6 candidates that suit the style and open each link:
+- **With a browser you can drive**, look. Hover, click, use the keyboard: movement is half of the choice.
+- **Without one**, read the page or its source code with whatever can fetch it, and say in the proposal that you read it but did not see it move.
+- **For liked work**, `taste media <id>` downloads the images or video to look at.
+
+Check preferences, dependencies and motion against what you found there. "It probably uses springs" means you have not checked, and "I will check after installing" is too late. When the page says nothing about something a preference rules out, read the source before proposing: the registry file named in its install command (often `/r/<name>.json`) or the repository. Still unknown? Leave it out. A page that does not open is not an option. If none opens, say so and offer the official guide instead of guessing.
 
 Drop broken pages, anything that clashes with the project, and heavy dependencies for a small effect.
 
