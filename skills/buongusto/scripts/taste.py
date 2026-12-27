@@ -11,6 +11,8 @@ one local folder:
   frames/<id>/  extracted frames and contact sheets
   cards/<id>.md analysis cards
 
+Without a command it opens the control panel (panel.py).
+
 Needs Python 3.9+. Optional: gh (GitHub stars), ffmpeg (frames), yt-dlp (videos),
 Pillow (contact sheets).
 """
@@ -22,6 +24,7 @@ import html
 import json
 import os
 import re
+import shlex
 import shutil
 import sqlite3
 import subprocess
@@ -193,7 +196,9 @@ def cmd_prefs(args):
 
 def cmd_sources(args):
     show_prefs()
-    print(f"archive: {HOME}{'' if os.path.isdir(HOME) else '  (not there yet, or its disk is not connected)'}")
+    missing = "" if os.path.isdir(HOME) else "  (new: it is created with the first import)" if os.path.isdir(os.path.dirname(HOME)) \
+        or not CFG.get("home") else "  (cannot be reached: is its disk connected?)"
+    print(f"archive: {HOME}{missing}")
     counts = {}
     if os.path.exists(DB):
         db = connect()
@@ -425,7 +430,7 @@ def cmd_import_x_archive(args):
         url = like.get("expandedUrl") or f"https://x.com/i/status/{tid}"
         m = re.search(r"(?:x|twitter)\.com/([^/]+)/status", url)
         new += upsert(db, {
-            "id": f"x:{tid}", "source": "x", "url": url, "handle": m.group(1) if m else None,
+            "id": f"x:{tid}", "source": "x", "url": url, "handle": m.group(1) if m and m.group(1) != "i" else None,
             "created": snowflake_date(tid), "text": like.get("fullText", ""), "media": "[]", "links": "[]",
             "extra": json.dumps({"from_archive": True})})
     db.commit()
@@ -930,11 +935,19 @@ def cmd_untagged(args):
 
 
 def cmd_tag_batch(args):
-    """{"id": "tag1,tag2"}, or {"number on the contact sheet": "…"} together with --legend."""
+    """1=footer,big-type 2=poster: numbers on the last contact sheet, or ids. Also a JSON file {"1": "footer,big-type"}."""
     db = connect()
-    legend = {str(e["n"]): e["id"] for e in json.load(open(args.legend, encoding="utf-8"))} if args.legend else {}
+    sheet = args.legend or os.path.join(HOME, "contact", "legend.json")
+    legend = {str(e["n"]): e["id"] for e in json.load(open(sheet, encoding="utf-8"))} if os.path.exists(sheet) else {}
+    if len(args.tags) == 1 and os.path.isfile(args.tags[0]):
+        wanted = json.load(open(args.tags[0], encoding="utf-8"))
+    else:
+        wrong = [x for x in args.tags if not re.fullmatch(r"[^=\s]+=[^=\s]+", x)]
+        if wrong:
+            die(f"not a tag: {wrong[0]}. It looks like 3=footer,big-type")
+        wanted = dict(x.split("=") for x in args.tags)
     n = 0
-    for key, tags in json.load(open(args.file, encoding="utf-8")).items():
+    for key, tags in wanted.items():
         item_id = legend.get(str(key), key)
         if db.execute("UPDATE items SET tags=? WHERE id=?", (clean_tags(tags), item_id)).rowcount:
             reindex(db, item_id)
@@ -1112,7 +1125,42 @@ def cmd_show(args):
     print(json.dumps(d, ensure_ascii=False, indent=1))
 
 
+# ---------- the word `buongusto` in the terminal ----------
+
+MARK = "# made by buongusto: `buongusto command --remove` deletes it"
+
+
+def cmd_command(args):
+    """A tiny launcher in ~/.local/bin: `buongusto` opens the panel, `buongusto find toggle` runs a command."""
+    path = os.path.expanduser("~/.local/bin/buongusto")
+    mine = os.path.exists(path) and MARK in open(path, encoding="utf-8", errors="replace").read()
+    if os.path.lexists(path) and not mine:
+        die(f"{path} exists and was not made by this skill: nothing changed")
+    if args.remove:
+        if mine:
+            os.remove(path)
+        print("command removed" if mine else "there was no command")
+        return
+    here = os.path.dirname(os.path.abspath(__file__))
+    plugin = re.match(r"(.*/plugins/cache/[^/]+/[^/]+)/[^/]+(/.*)", here)
+    # a plugin gets a new folder at each update: take the newest one every time
+    find = f'"$(ls -td {shlex.quote(plugin.group(1))}/*{shlex.quote(plugin.group(2))} 2>/dev/null | head -1)"' if plugin else shlex.quote(here)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(f'#!/bin/sh\n{MARK}\ndir={find}\n[ -f "$dir/taste.py" ] || {{ echo "buongusto is no longer in $dir" >&2; exit 1; }}\n'
+                'exec python3 "$dir/taste.py" "$@"\n')
+    os.chmod(path, 0o755)
+    print(f"ready: write `buongusto` in a terminal ({path})")
+    if os.path.dirname(path) not in os.environ.get("PATH", "").split(os.pathsep):
+        print('first add this line to ~/.zshrc or ~/.bashrc and open a new window:\n  export PATH="$HOME/.local/bin:$PATH"')
+
+
 def main():
+    if len(sys.argv) == 1:
+        sys.dont_write_bytecode = True  # leave no cache files in the skill's folder
+        import panel
+        panel.run(sys.modules[__name__])
+        return
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="cmd", required=True, metavar="command")
 
@@ -1127,6 +1175,7 @@ def main():
 
     yes = {"action": "store_true"}
     cmd("sources", cmd_sources, "what is connected, how much is in it, how fresh it is")
+    cmd("command", cmd_command, "make `buongusto` work as a word in the terminal", a("--remove", **yes))
     cmd("setup", cmd_setup, "choose the archive folder", a("--home"))
     cmd("allow", cmd_allow, "connect a source, after the user said yes", a("source"))
     cmd("deny", cmd_deny, "disconnect a source", a("source"))
@@ -1157,7 +1206,7 @@ def main():
     cmd("tag", cmd_tag, "set tags", a("ids", nargs="+"), a("--tags", nargs="+", required=True), a("--add", **yes))
     cmd("contact", cmd_contact, "numbered sheets of untagged likes, or of a theme", a("--about", nargs="+", metavar="WORD"), a("--source"), a("--limit", type=int, default=64),
         a("--offset", type=int, default=0), a("--all", **yes))
-    cmd("tag-batch", cmd_tag_batch, "set many tags from a JSON file", a("file"), a("--legend"))
+    cmd("tag-batch", cmd_tag_batch, "set many tags at once, by number on the contact sheet", a("tags", nargs="+", metavar="N=TAG,TAG"), a("--legend"))
     args = p.parse_args()
     args.f(args)
 

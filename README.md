@@ -82,6 +82,22 @@ Pinterest hands out about 25 pins per board this way, not always the latest. A s
 
 `/buongusto` is how Claude Code calls a skill. Elsewhere, say the same thing in your own words, in English or Italian.
 
+## See what it knows
+
+Ask your agent to "add the buongusto command to my terminal". Then write:
+
+```bash
+buongusto
+```
+
+![The panel: a dial with one orbit for each source, and beside it the list of sources with amounts, ages and links](docs/panel.png)
+
+**The dial shows how fresh everything is.** Each source has its orbit. Its mark is at the top on the day you read it, then goes round like a clock hand: one turn is 30 days. A dashed orbit is a source you have not connected.
+
+Beside it, each source shows how much it holds, how old it is and the links it came from. One key connects, updates or disconnects. GitHub, public Pinterest boards and the archive you download from X connect right there. Instagram, Threads and recent X likes need your agent and a browser, so the panel gives you the sentence to say.
+
+Works on macOS and Linux, in English and Italian. Finding a component or a style stays in the chat, where someone can look at the pictures.
+
 ## Keep it fresh
 
 **Your taste.** Say "update buongusto". It reads your new stars, refreshes the libraries and reads your Pinterest boards again by itself, then tells you which other sources are getting old. Those are read only with you, in a browser where you are signed in.
@@ -127,7 +143,8 @@ skills/buongusto/
 ├── SKILL.md                   what the agent follows
 ├── references/directions.md   directions, the style of a theme, studying a reference
 ├── references/sources.md      connecting, updating and tagging sources
-├── scripts/taste.py           the archive: one file, no packages to install
+├── scripts/taste.py           the archive: no packages to install
+├── scripts/panel.py           the page you open with `buongusto`
 ├── scripts/collect_x.js       reads likes already loaded in the page
 └── evals/                     four test cases
 ```
@@ -138,7 +155,7 @@ Optional extras: `ffmpeg` and `yt-dlp` to study videos, Pillow for contact sheet
 
 ## Italiano
 
-Una skill che costruisce le interfacce partendo da quello che ti piace già: le librerie con la tua stella su GitHub e i tuoi like. Quando manca un componente ne propone 2-4 con il link, aspetta la tua scelta e lo adatta al progetto. Legge una fonte solo dopo il tuo sì e tiene tutto sul tuo computer. Puoi parlarle in italiano: "che bottone metto?", "parti dai miei like", "aggiorna buongusto", "ricordati che non mi piace l'effetto vetro", "stile supereroi", "collega pinterest" con il link di una bacheca pubblica.
+Una skill che costruisce le interfacce partendo da quello che ti piace già: le librerie con la tua stella su GitHub e i tuoi like. Quando manca un componente ne propone 2-4 con il link, aspetta la tua scelta e lo adatta al progetto. Legge una fonte solo dopo il tuo sì e tiene tutto sul tuo computer. Puoi parlarle in italiano: "che bottone metto?", "parti dai miei like", "aggiorna buongusto", "ricordati che non mi piace l'effetto vetro", "stile supereroi", "collega pinterest" con il link di una bacheca pubblica. Per vedere e cambiare le fonti da solo c'è un pannello: chiedi "aggiungi il comando buongusto al terminale", poi scrivi `buongusto`.
 
 ## Licence
 

@@ -1,6 +1,7 @@
 # Sources: connect, update, tag
 
 - [Set up](#set-up)
+- [The panel](#the-panel)
 - [Update](#update)
 - [GitHub stars](#github-stars)
 - [X likes](#x-likes)
@@ -13,6 +14,14 @@
 `taste setup --home <folder>` chooses where the archive lives (default `~/.buongusto`). It can grow with videos: suggest an external disk if the user has one. Settings and permissions are in `~/.config/buongusto/config.json`, stated preferences in `preferences.md` beside it.
 
 Ask before connecting each source, then `taste allow <source>`. Until then the script refuses to import from it.
+
+## The panel
+
+`taste` without a command opens a page in the terminal where the user sees each source, where its material came from and how old it is, and can connect, update or disconnect it with one key. It is for them: you get the same page printed once, `taste sources` tells you more.
+
+- `taste command` lets them open it by writing `buongusto`. It adds one small file, `~/.local/bin/buongusto`, so offer it and wait for a yes; `taste command --remove` deletes it. On macOS and Linux only.
+- From the panel they can connect GitHub, public Pinterest boards and X's official archive. For Instagram, Threads and recent X likes it gives them a sentence to tell you: that sentence is their yes to that source, follow its section below.
+- What they connect alone arrives without tags. When they ask to tag it, see [Tags](#tags).
 
 ## Update
 
@@ -83,5 +92,5 @@ Tags make posts without text findable. Keep one vocabulary, in English, lowercas
 
 In bulk:
 1. `taste contact --limit 200` makes numbered sheets of untagged likes, 16 per image, and a `legend.json`;
-2. look at the sheets and write `{"1": "footer,big-type", "2": "…"}`;
-3. `taste tag-batch file.json --legend <archive>/contact/legend.json`.
+2. look at the sheets;
+3. `taste tag-batch 1=footer,big-type 2=poster …`, with the numbers on the sheets. No file to write.

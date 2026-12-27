@@ -32,7 +32,9 @@ If the archive cannot be reached (for example its disk is unplugged), say so and
 | giving a link to keep | `taste add <url> --note "why they like it" --tags …` |
 | asking to update likes or stars | `taste update`, then [references/sources.md](references/sources.md#update) |
 | asking to connect a source (`collega pinterest <board link>`, `connect pinterest <board link>`; a public board, not a profile) | [references/sources.md](references/sources.md) |
-| calling the skill with nothing else | say in a few lines what it can do, with one example each: find a component, `stile <theme>`, `collega pinterest <board link>`, save a link, update, state a preference |
+| asking to tag what is new | [references/sources.md](references/sources.md#tags) |
+| asking for the panel, or to see and change what is connected by themselves | [references/sources.md](references/sources.md#the-panel) |
+| calling the skill with nothing else | say in a few lines what it can do, with one example each: find a component, `stile <theme>`, `collega pinterest <board link>`, save a link, update, state a preference, open the panel |
 | stating a lasting taste ("no glass effects", "I like calm motion") | **Preferences** below |
 
 ## Preferences
