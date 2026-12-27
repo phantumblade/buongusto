@@ -34,7 +34,7 @@ For "stile supereroi", "what drawing style do I like?", "the look of the posters
 
 Four things are always said:
 - **The proof**: beside each trait and direction, the pictures it comes from, with their links.
-- **The basis**: how many pictures you looked at, out of how many found. For a Pinterest board add that its feed gives only about 25 pins, in no order of date: it is a sample, not the whole board nor the latest taste.
+- **The basis**: how many pictures you looked at, out of how many found. For a Pinterest board add that only the newest 50 or so pins and a few older ones can be read: it is not the whole board.
 - **What is weak**: a direction or a trait that stands on one picture or one author is marked as such. Pins rarely name their author: say that you cannot tell how many hands are behind them, and do not guess names.
 - **When there is no style**: fewer than 5 pictures on the theme is too little, so say it, show what there is and offer to connect or save more. Pictures that do not go together are two or three separate tastes: name them, do not average them.
 

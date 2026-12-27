@@ -56,14 +56,14 @@ If X shows a warning or a challenge, stop and tell the user.
 
 ## Pinterest boards
 
-Public boards need no sign-in: Pinterest serves a feed for each one, and the script reads only that.
+Public boards need no sign-in: the script reads only what Pinterest itself hands out for each one, its embed data and its feed.
 
 1. Ask for the address of the board (open it, copy the address). If Pinterest is not connected yet, giving the link to connect it is the yes: `taste allow pinterest`.
 2. `taste pinterest <address> [<address>…]` saves the pins and remembers the boards. `taste pinterest` alone, or `taste update`, reads them again; known pins are never saved twice.
 3. Most pins have no text. Tag them, as below: `taste contact --source pinterest`.
 
 Tell the user what it cannot do:
-- the feed gives **about 25 pins**, in no order of date. Reading again adds a pin only if it shows up there. A small board on one subject is covered whole; for a big one, suggest gathering the favourites in a board of their own;
+- without signing in Pinterest gives **the newest 50 or so pins** and a few older ones; the command says how many the board holds in all. A pin whose own address Pinterest does not give opens its picture. A small board on one subject is covered whole; for a big one, suggest gathering the favourites in a board of their own;
 - a secret board cannot be read. Do not suggest making it public just for this: use the way below;
 - when Pinterest refuses or asks to sign in, stop. Do not look for a way around it.
 

@@ -41,14 +41,14 @@ TEXT = {
         "off": "not connected", "kept": "off, {n} kept", "today": "today", "yesterday": "yesterday", "ago": "{n} days ago", "never": "never read",
         "untagged": "{n} still to be tagged. Tell your agent: “tag what is new in buongusto”",
         "no_disk": "The archive is not reachable: is its disk connected?  {p}",
-        "k_open": "open", "k_connect": "connect", "k_board": "add board", "k_archive": "import", "k_update": "update all", "k_off": "disconnect", "k_quit": "quit", "k_pick": "choose",
+        "k_open": "open", "k_connect": "connect", "k_board": "add", "k_archive": "import", "k_update": "update all", "k_off": "disconnect", "k_quit": "quit", "k_pick": "choose",
         "how_github": "Reads the stars with your own GitHub access (the gh command).",
-        "how_pinterest": "Public boards, no sign-in. About 25 pins for each board.",
+        "how_pinterest": "Public boards, no sign-in. The newest 50 or so of each board.",
         "how_x": "From the archive X prepares for you. Recent likes are read by your agent, in the browser.",
         "how_agent": "Cannot be read from here: your agent does it with you, in a browser where you are signed in.",
         "privacy": "Everything stays in one folder on this computer. What your agent reads passes through its AI model.",
         "ask_github": "Read your GitHub stars?", "ask_on": "Use {s} again?", "ask_off": "Stop using {s}? What is saved stays, unused.",
-        "yes": "yes", "no": "no", "enter": "enter", "k_ok": "confirm", "k_back": "back", "k_stop": "stop", "scale": "one turn = {n} days", "in_pinterest": "Address of a public board", "in_x": "Drag here the archive from X (the .zip, its folder or like.js)",
+        "yes": "yes", "no": "no", "enter": "enter", "k_ok": "confirm", "k_back": "back", "k_stop": "stop", "scale": "one turn = {n} days", "sources": "Sources", "latest": "Latest from {s}", "reading": "reading…", "saved": "saved", "in_pinterest": "Address of a public board", "in_x": "Drag here the archive from X (the .zip, its folder or like.js)",
         "in_x_how": "To get it, on X: Settings → Your account → Download an archive of your data. It takes a day or so.",
         "say": "Tell your agent:", "say_connect": "connect {s} to buongusto", "say_update": "update my likes in buongusto",
         "copied": "Copied: paste it to your agent.", "working": "Reading {s}…", "stopped": "Stopped. What was saved before is still there.",
@@ -62,14 +62,14 @@ TEXT = {
         "off": "non collegato", "kept": "spento, {n} tenuti", "today": "oggi", "yesterday": "ieri", "ago": "{n} giorni fa", "never": "mai letto",
         "untagged": "{n} ancora da etichettare. Di' al tuo agente: “etichetta le novità di buongusto”",
         "no_disk": "L'archivio non si raggiunge: il suo disco è collegato?  {p}",
-        "k_open": "apri", "k_connect": "collega", "k_board": "aggiungi bacheca", "k_archive": "importa", "k_update": "aggiorna tutto", "k_off": "scollega", "k_quit": "esci", "k_pick": "scegli",
+        "k_open": "apri", "k_connect": "collega", "k_board": "aggiungi", "k_archive": "importa", "k_update": "aggiorna tutto", "k_off": "scollega", "k_quit": "esci", "k_pick": "scegli",
         "how_github": "Legge le stelle con il tuo accesso a GitHub (il comando gh).",
-        "how_pinterest": "Bacheche pubbliche, senza login. Circa 25 pin per bacheca.",
+        "how_pinterest": "Bacheche pubbliche, senza login. I 50 pin più recenti di ogni bacheca, circa.",
         "how_x": "Dall'archivio che X prepara per te. I like recenti li legge il tuo agente, nel browser.",
         "how_agent": "Da qui non si può leggere: lo fa il tuo agente insieme a te, in un browser dove hai già fatto l'accesso.",
         "privacy": "Resta tutto in una cartella su questo computer. Quello che il tuo agente legge passa dal suo modello AI.",
         "ask_github": "Leggo le tue stelle di GitHub?", "ask_on": "Torno a usare {s}?", "ask_off": "Smetto di usare {s}? Quello che è salvato resta, ma non viene usato.",
-        "yes": "sì", "no": "no", "enter": "invio", "k_ok": "conferma", "k_back": "indietro", "k_stop": "ferma", "scale": "un giro = {n} giorni", "in_pinterest": "Indirizzo di una bacheca pubblica", "in_x": "Trascina qui l'archivio di X (lo .zip, la cartella o like.js)",
+        "yes": "sì", "no": "no", "enter": "invio", "k_ok": "conferma", "k_back": "indietro", "k_stop": "ferma", "scale": "un giro = {n} giorni", "sources": "Fonti", "latest": "Ultimi da {s}", "reading": "leggo…", "saved": "salvati", "in_pinterest": "Indirizzo di una bacheca pubblica", "in_x": "Trascina qui l'archivio di X (lo .zip, la cartella o like.js)",
         "in_x_how": "Per averlo, su X: Impostazioni → Il tuo account → Scarica un archivio dei tuoi dati. Ci vuole circa un giorno.",
         "say": "Di' al tuo agente:", "say_connect": "collega {s} a buongusto", "say_update": "aggiorna i miei like in buongusto",
         "copied": "Copiato: incollalo al tuo agente.", "working": "Leggo {s}…", "stopped": "Fermato. Quello che era già salvato c'è ancora.",
@@ -142,7 +142,7 @@ LIGHT = {"main": (0, 118, 96), "hot": (196, 76, 0), "warn": (140, 92, 0), "ring"
 
 class Canvas:
     def __init__(self, w, h):
-        self.w, self.h = w, h
+        self.w, self.h, self.cursor = w, h, (0, 0)
         self.g = [[(" ", None, False)] * w for _ in range(h)]
 
     def put(self, x, y, s, color=None, bold=False, room=None):
@@ -301,7 +301,8 @@ class Archive:
                 db = sqlite3.connect(Path(taste.DB).resolve().as_uri() + "?mode=ro", uri=True)
                 for s, n, t, a in db.execute("SELECT source, count(*), sum(coalesce(tags,'')!=''), max(added) FROM items GROUP BY source"):
                     rows[s] = (n, t, a)
-                    latest[s] = db.execute("SELECT handle, text, url, tags FROM items WHERE source=? ORDER BY coalesce(liked, added) DESC LIMIT 6", (s,)).fetchall()
+                    latest[s] = db.execute("SELECT handle, text, CASE WHEN url LIKE ? THEN coalesce(json_extract(media, '$[0].url'), url) ELSE url END, tags "
+                                           "FROM items WHERE source=? ORDER BY coalesce(liked, added) DESC, rowid DESC LIMIT 6", (taste.CODED_PIN, s)).fetchall()
                 db.close()
             except sqlite3.Error:
                 self.reachable = False
@@ -350,6 +351,8 @@ class Panel:
 
     def when(self, s):
         d, t = s["days"], self.t
+        if s["id"] in self.turning:
+            return t["reading"]
         if s["id"] == "manual" or not self.a.reachable:
             return ""
         return t["never"] if d is None else t["today"] if d < 1 else t["yesterday"] if d == 1 else t["ago"].format(n=d)
@@ -358,27 +361,26 @@ class Panel:
         return self.t[s["id"] if s["id"] in ("github", "pinterest", "x") else "items"]
 
     def table(self, c, x, y, w):
-        """Name, leader dots, amount, unit, age: each in its own column."""
-        ages = max(width(self.t["ago"].format(n=99)), width(self.t["never"]))
+        """Every fact in its own column: name, leader dots, amount, unit, age."""
+        ages = max(width(self.t["ago"].format(n=99)), width(self.t["off"]))
+        units = max(width(self.unit(s)) for s in self.a.sources)
+        end = x + w - ages - 3 - units  # where units start
+        names = min(max(width(s["name"]) for s in self.a.sources), max(end - 10 - x, 4))
         for i, s in enumerate(self.a.sources):
             here = i == self.at
-            name, color = cut(s["name"].upper(), max(w - ages - 18, 4)), "hot" if here else "main" if s["on"] else "low"
-            c.put(x - 2, y + i, ">", "hot") if here else None
-            left = c.put(x, y + i, name, color, here) + 1
-            if s["on"]:
-                amount, unit = str(s["n"]) if self.a.reachable else "–", self.unit(s).upper()
-                end = x + w - ages - 2 - 9
-                c.right(x + w, y + i, self.when(s).upper(), "warn" if s["old"] else "mid")
-                c.put(end, y + i, unit, "mid")
-                c.right(end - 1, y + i, amount, None, here)
-                stop = end - 6
+            if here:
+                c.put(x - 2, y + i, ">", "hot")
+                c.cursor = (x - 2, y + i)
+            c.put(x, y + i, cut(s["name"].upper(), names), "hot" if here else "main" if s["on"] else "low", here)
+            for k in range(x + names + 2, end - 6, 2):
+                c.put(k, y + i, "·", "faint")
+            if s["on"] or s["n"]:
+                c.right(end - 1, y + i, str(s["n"]) if self.a.reachable else "–", None if s["on"] else "low", here)
+                c.put(end, y + i, self.unit(s).upper(), "mid" if s["on"] else "low")
             else:
-                state = (self.t["kept"].format(n=s["n"]) if s["n"] else self.t["off"]).upper()
-                c.right(x + w, y + i, state, "low")
-                stop = x + w - width(state) - 1
-            for k in range(left, stop):  # on even columns, so the dots of all rows line up
-                if (k - x) % 2 == 0:
-                    c.put(k, y + i, "·", "faint")
+                c.right(end - 1, y + i, "–", "low")
+            reading = s["id"] in self.turning
+            c.right(x + w, y + i, (self.when(s) if s["on"] or reading else self.t["off"]).upper(), "hot" if reading else "warn" if s["old"] else "mid" if s["on"] else "low")
         return y + len(self.a.sources)
 
     def detail(self, c, x, y, w, end):
@@ -386,12 +388,14 @@ class Panel:
         s, t = self.now, self.t
         self.links = []
 
-        def link(url, who, text):
+        def link(url, who, text, column=0):
             nonlocal y
             self.links.append(url)
             c.put(x, y, f"[{len(self.links)}]", "hot")
-            at = c.put(x + 5, y, f"@{who}  " if who else "", "mid", room=w - 5)
-            c.put(at, y, text or t["untitled"], "low" if not text else None, room=x + w - at)
+            if column:
+                c.put(x + 5, y, who, "mid", room=column)
+            at = x + 5 + (column + 2 if column else 0)
+            c.put(at, y, text or t["untitled"], None if text else "low", room=x + w - at)
             y += 1
 
         def para(text, color):
@@ -412,32 +416,42 @@ class Panel:
         if s["on"] and s["n"]:
             untagged = s["n"] - s["tagged"]
             talk = fold(t["untagged"].format(n=untagged), w) if untagged else []
+            rows = []
             for who, text, url in s["latest"][:9 - len(self.links)]:
+                repo, _, rest = text.partition(" ")
+                rows.append((repo, rest, url) if who and repo.lower().startswith(who.lower() + "/") else ("@" + who if who else "", text, url))
+            column = min(max([width(who) for who, _, _ in rows] or [0]), w // 3)
+            for who, text, url in rows:
                 if y >= end - (len(talk) + 1 if talk else 0):
                     break
-                link(url, "" if who and text.lower().startswith(who.lower() + "/") else who, text)  # owner/repo already says who
+                link(url, who, text, column)
             if talk and y + len(talk) < end:
                 y += 1
                 para(" ".join(talk), "mid")
 
     def keys(self, c, x, y, w):
-        """First line: this source. Second line: everything."""
+        """Above the keys to look around, below those that change something. They never move: one that cannot be used now is faint."""
         s, t = self.now, self.t
-        mine = []
-        if self.links:
-            mine.append((f"1-{len(self.links)}" if len(self.links) > 1 else "1", "k_open"))
-        if s["id"] != "manual" and not (s["on"] and s["id"] == "github"):
-            mine.append(("c", {"pinterest": "k_board", "x": "k_archive"}.get(s["id"], "k_connect") if s["on"] else "k_connect"))
-        if s["on"] and s["id"] != "manual":
-            mine.append(("d" if self.lang == "en" else "s", "k_off"))
-        common = [("↑↓", "k_pick")] + ([("a", "k_update")] if any(z["on"] for z in self.a.sources) else []) + [("q", "k_quit")]
-        for row, keys in ((y, mine), (y + 1, common)):
-            self.hints(c, x, row, [(k, t[what]) for k, what in keys])
+        mine = s["id"] != "manual"
+        connect = {"pinterest": "k_board", "x": "k_archive"}.get(s["id"], "k_connect") if s["on"] else "k_connect"
+        self.hints(c, x, y, w, [
+            [("↑↓", t["k_pick"], True), (f"1-{len(self.links)}" if len(self.links) > 1 else "1", t["k_open"], bool(self.links)), ("q", t["k_quit"], True)],
+            [("c", t[connect], mine and not (s["on"] and s["id"] == "github")), ("d" if self.lang == "en" else "s", t["k_off"], mine and s["on"]),
+             ("a", t["k_update"], any(z["on"] for z in self.a.sources))]],
+            [max(width(t[k]) for k in ("k_pick", "k_connect", "k_board", "k_archive")), width(t["k_off"]), 0])
 
     @staticmethod
-    def hints(c, x, y, keys):
-        for k, label in keys:
-            x = c.put(c.put(x, y, f"[{k}]", "hot") + 1, y, label, "mid") + 3
+    def hints(c, x, y, w, rows, labels=(0, 0, 0)):
+        """Keys and their words, in the same columns on every row. `labels` are the least widths of the words."""
+        columns = [[row[i] if i < len(row) else ("", "", False) for row in rows] for i in range(max(map(len, rows)))]
+        sizes = [(max(max(width(k) for k, *_ in col) + 3, 6 if i == 1 and labels[0] else 0), max(labels[i], *(width(what) for _, what, _ in col))) for i, col in enumerate(columns)]
+        gap = max(1, min(4, (w - sum(map(sum, sizes))) // max(len(sizes) - 1, 1)))
+        for col, (key, label) in zip(columns, sizes):
+            for j, (k, what, usable) in enumerate(col):
+                if k:
+                    c.put(x, y + j, f"[{k}]", "hot" if usable else "faint")
+                    c.put(x + key, y + j, what, "mid" if usable else "faint")
+            x += key + label + gap
 
     def ask(self, c, x, y, w):
         """An open question takes the place of the detail, never a window on top. Returns the keys to show."""
@@ -457,7 +471,7 @@ class Panel:
             while width(shown) > w - 4:  # the end of a long address is the part being typed
                 shown = shown[1:]
             c.put(x, y + 1, ">", "hot")
-            c.put(c.put(x + 2, y + 1, shown), y + 1, "█", "hot")
+            c.cursor = (c.put(x + 2, y + 1, shown), y + 1)
             y += 3
             para(t["privacy"], "mid")
             return [(t["enter"], t["k_ok"]), ("esc", t["k_back"])]
@@ -483,7 +497,8 @@ class Panel:
             c.put(x, y, s, "main")
         c.put(L + 3, T, "BUONGUSTO", "main", True)
         if self.a.reachable:
-            c.right(R - 2, T, f"{sum(s['n'] for s in self.a.sources if s['on']):04d}", "hot", True)
+            c.right(R - 2, T, t["saved"].upper(), "mid")
+            c.right(R - 3 - width(t["saved"]), T, str(sum(s["n"] for s in self.a.sources if s["on"])), "hot", True)
         shown = [s for s in self.a.sources if s["id"] != "manual"]
         x, side = L + 5, 0
         if W >= 108 and H >= 24 and len(shown) <= 9:
@@ -496,21 +511,22 @@ class Panel:
                 x = L + side + 7
             else:
                 side = 0
+        foot = B - 3
         w = R - 2 - x
-        y = T + 3
+        c.put(x, T + 2, t["sources"].upper(), "low")
+        y = T + 4
         if not self.a.reachable:
             for part in fold(t["no_disk"].format(p=self.a.home), w):
                 c.put(x, y, part, "warn")
                 y += 1
             y += 1
         y = self.table(c, x, y, w) + 2
-        foot = B - 3
         note = fold(self.note, w)[:3] if self.note else []
         if self.mode == "list":
             self.detail(c, x, y, w, foot - 1 - (len(note) + 1 if note else 0))
             self.keys(c, x, foot, w)
         else:
-            self.hints(c, x, foot + 1, self.ask(c, x, y, w))
+            self.hints(c, x, foot, w, [[], [(k, what, True) for k, what in self.ask(c, x, y, w)]])
         for k, part in enumerate(note):
             c.put(x, foot - 1 - len(note) + k, part, self.note_color or "main")
         return c
@@ -538,7 +554,7 @@ class Screen:
             signal.signal(s, lambda *_: sys.exit(1))
         signal.signal(signal.SIGTSTP, signal.SIG_IGN)
         tty.setcbreak(self.fd)
-        self.write("\x1b[?1049h\x1b[?25l\x1b[?2004h")
+        self.write("\x1b[?1049h\x1b[?2004h")
         self.palette = LIGHT if self.is_light() else DARK
         return self
 
@@ -577,7 +593,9 @@ class Screen:
         sys.stdout.flush()
 
     def draw(self, canvas):
-        self.write("\x1b[?2026h\x1b[H" + "\r\n".join(canvas.lines(self.paint)) + "\x1b[J\x1b[?2026l")
+        """The cursor stays in sight, on the selected row or where one types: effects and screen readers follow it."""
+        x, y = canvas.cursor
+        self.write("\x1b[?2026h\x1b[?25l\x1b[H" + "\r\n".join(canvas.lines(self.paint)) + f"\x1b[J\x1b[{y + 1};{x + 1}H\x1b[?25h\x1b[?2026l")
 
     def fill(self, wait):
         if select.select([self.fd], [], [], wait)[0]:
@@ -600,7 +618,12 @@ class Screen:
                 pass
             text, _, self.buffer = self.buffer[6:].partition(b"\x1b[201~")
             return "paste", text.decode("utf-8", "ignore")
-        m = re.match(rb"\x1b[\[O][0-9;]*[A-Za-z~]", b)
+        if b.startswith(b"\x1b]"):  # a late answer about the background: not a key
+            while not re.search(rb"\x07|\x1b\\", self.buffer) and self.fill(.2):
+                pass
+            self.buffer = re.sub(rb"^\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)?", b"", self.buffer)
+            return "other"
+        m = re.match(rb"\x1b[\[O][?]?[0-9;]*[A-Za-z~]", b)
         if m:
             self.buffer = b[m.end():]
             return {b"A": "up", b"B": "down", b"C": "right", b"D": "left"}.get(m.group()[-1:], "other")
@@ -689,7 +712,7 @@ class App(Panel):
     def work(self, label, *commands, undo=None, everything=False):
         """Run commands in a row and tell what changed, counting before and after."""
         before, self.mode, self.job_name, self.progress = self.a.count(), "work", label, ""
-        self.turning, self.tick = {self.now["id"]} if everything is False else {s["id"] for s in self.a.sources if s["on"]} - {"manual"}, 0
+        self.turning, self.tick = {self.now["id"]} if everything is False else {s["id"] for s in self.a.sources if s["on"]} & {"github", "pinterest"}, 0
         self.say("")
         ok = True
         for c in commands:

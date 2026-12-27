@@ -78,7 +78,7 @@ Pinterest is a good place to start. For a public board, the address is enough, w
 /buongusto collega pinterest https://www.pinterest.com/you/your-board/
 ```
 
-Pinterest hands out about 25 pins per board this way, not always the latest. A small board on one subject works better than a huge one.
+Pinterest shows the newest 50 or so pins of a board this way, and a few older ones. A small board on one subject works better than a huge one.
 
 `/buongusto` is how Claude Code calls a skill. Elsewhere, say the same thing in your own words, in English or Italian.
 
@@ -125,7 +125,7 @@ To propose something, your agent reads the results it finds, so those pass throu
 |---|---|
 | GitHub stars | with your own GitHub CLI |
 | X likes | from the official archive you download, or from the page while you are signed in |
-| Pinterest public boards | from the feed Pinterest serves for each board, about 25 pins, no sign-in |
+| Pinterest public boards | from what Pinterest shows of each board without signing in: the newest 50 or so pins and a few older ones |
 | Threads, Instagram and others | from their export or a page you opened, as a simple list. Newer and less tested |
 | Single links | you paste them |
 | [Open UI](https://openui.lol) | public gallery, nothing to connect |

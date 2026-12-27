@@ -241,6 +241,11 @@ def connect():
           platform TEXT, origin TEXT, added TEXT);
         """
     )
+    if db.execute("SELECT 1 FROM items WHERE source='pinterest' AND url LIKE ? LIMIT 1", (CODED_PIN,)).fetchone():
+        # saved by version 0.4.0 or before: the picture opens, that address does not
+        db.execute("UPDATE items SET url=json_extract(media, '$[0].url') WHERE source='pinterest' AND url LIKE ? "
+                   "AND json_extract(media, '$[0].url') IS NOT NULL", (CODED_PIN,))
+        db.commit()
     return db
 
 
@@ -490,34 +495,80 @@ def board_name(link):
     return f"{user}/{board[:-4] if board.endswith('.rss') else board}"
 
 
-def read_board(board):
-    """The pins in a public board's feed: about 25, in no order of date, without signing in."""
-    try:
-        root = ET.fromstring(fetch_text(f"https://www.pinterest.com/{urllib.parse.quote(board)}.rss"))
-    except urllib.error.HTTPError as e:
-        raise ValueError("no public board there: check the address, secret boards cannot be read" if e.code == 404
-                         else f"Pinterest answered {e.code}: try again later") from e
-    except ET.ParseError as e:
-        raise ValueError("Pinterest did not send the list of pins: try again later") from e
-    except OSError as e:
-        raise ValueError(f"Pinterest cannot be reached ({e})") from e
-    title = (root.findtext("channel/title") or board.split("/")[1]).strip()
+PICTURE = re.compile(r"https://i\.pinimg\.com/[^/\"\s]+/([^\"\s]+)")
+# the feed of a board names its pins with a coded address, which Pinterest itself then cannot find
+CODED_PIN = "%pinterest.%/pin/e1%"
+
+
+def one_line(s):
+    """Words written by strangers, without line breaks or control characters."""
+    return re.sub(r"[\s\x00-\x1f\x7f-\x9f]+", " ", s).strip()
+
+
+def newest_pins(board):
+    """About 50 pins, newest first, from the service behind Pinterest's own embeds: the only one that gives addresses that open."""
+    data = json.loads(fetch_text(f"https://widgets.pinterest.com/v3/pidgets/boards/{urllib.parse.quote(board)}/pins/")).get("data")
+    pins = []
+    for p in data["pins"]:
+        img = PICTURE.match(next(iter((p.get("images") or {}).values()), {}).get("url") or "")
+        if img and re.fullmatch(r"\d+", str(p.get("id"))):
+            pins.append({"url": f"https://www.pinterest.com/pin/{p['id']}/", "words": [one_line(p.get("description") or "")],
+                         "created": None, "picture": img.group(1), "links": [p["link"]] if p.get("link") else []})
+    return pins, one_line(str(data["board"]["name"])), int(data["board"].get("pin_count") or 0)
+
+
+def feed_pins(board):
+    """About 25 pins, in no order of date, from the board's feed: it reaches some older ones and knows titles and dates."""
+    root = ET.fromstring(fetch_text(f"https://www.pinterest.com/{urllib.parse.quote(board)}.rss"))
     pins = []
     for item in root.iter("item"):
         body = html.unescape(item.findtext("description") or "")
-        img = re.search(r'https://i\.pinimg\.com/[^/"]+/([^"\s]+)', body)
-        link = (item.findtext("link") or "").strip()
-        if not img or not web_url(link):  # a removed pin, or one without a picture to look at
+        img = PICTURE.search(body)
+        if not img:  # a removed pin, or one without a picture to look at
             continue
         words = [re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", s)).strip() for s in (html.unescape(item.findtext("title") or ""), body)]
         try:
             created = datetime.strptime((item.findtext("pubDate") or "")[5:16], "%d %b %Y").strftime("%Y-%m-%d")
         except ValueError:
             created = None
+        number = re.search(r"/pin/(\d+)/?$", (item.findtext("link") or "").strip())
+        pins.append({"url": number and f"https://www.pinterest.com/pin/{number.group(1)}/", "words": words, "created": created,
+                     "picture": img.group(1), "links": []})
+    return pins, (root.findtext("channel/title") or "").strip()
+
+
+def read_board(board):
+    """What a public board shows without signing in: its pins, newest first, and how many it holds in all."""
+    pins, title, total, older = [], "", 0, []
+    try:
+        pins, title, total = newest_pins(board)
+    except (OSError, ValueError, LookupError, TypeError, AttributeError):  # changed or closed one day: the feed is still there
+        pass
+    try:
+        older, name = feed_pins(board)
+        title = name or title
+    except (urllib.error.HTTPError, ET.ParseError, OSError) as e:
+        if not pins:
+            if isinstance(e, urllib.error.HTTPError):
+                raise ValueError("no public board there: check the address, secret boards cannot be read" if e.code == 404
+                                 else f"Pinterest answered {e.code}: try again later") from e
+            raise ValueError("Pinterest did not send the list of pins: try again later" if isinstance(e, ET.ParseError)
+                             else f"Pinterest cannot be reached ({e})") from e
+    found = {}
+    for pin in pins + older:
+        same = found.setdefault(pin["picture"].rsplit("/", 1)[-1], pin)
+        if same is not pin:  # in both: the address from the first, words and date from the second
+            same["words"] += pin["words"]
+            same["created"] = same["created"] or pin["created"]
+    title = title or board.split("/")[1]
+    out = []
+    for pin in found.values():
+        picture = f"https://i.pinimg.com/736x/{pin['picture']}"
         # most pins have no words of their own: the name of the board is what makes them findable
-        text = ". ".join([*dict.fromkeys(w for w in words if w), f"Board: {title}"])
-        pins.append({"url": link, "text": text, "created": created, "images": [f"https://i.pinimg.com/736x/{img.group(1)}"]})
-    return pins
+        text = ". ".join([*dict.fromkeys(w for w in pin["words"] if w), f"Board: {title}"])
+        out.append({"url": pin["url"] or picture, "text": text, "created": pin["created"], "images": [picture], "links": pin["links"],
+                    "liked": pin["created"] if pins and pin not in pins else None})  # one of the older: not to be shown as just saved
+    return out, total
 
 
 def cmd_pinterest(args):
@@ -533,19 +584,21 @@ def cmd_pinterest(args):
     failed = 0
     for board in boards:
         try:
-            pins = read_board(board)
+            pins, total = read_board(board)
         except ValueError as e:
             print(f"{board}: {e}", file=sys.stderr)
             failed += 1
             continue
         new = 0
-        for pin in pins:
+        for pin in reversed(pins):  # the newest is saved last
             name = pin["images"][0].rsplit("/", 1)[-1]
             old = picture.get(name)
             if not old:
                 picture[name] = save_link(db, "pinterest", pin)[0]
                 new += 1
                 continue
+            if "/pin/" in pin["url"]:  # saved before with an address that did not open
+                db.execute("UPDATE items SET url=? WHERE id=? AND url NOT LIKE '%/pin/%'", (pin["url"], old))
             text = db.execute("SELECT text FROM items WHERE id=?", (old,)).fetchone()["text"] or ""
             where = pin["text"].rsplit("Board: ", 1)[1]
             if f"Board: {where}" not in text:  # saved before, or in another board too
@@ -555,7 +608,7 @@ def cmd_pinterest(args):
         if board not in cfg.setdefault("boards", []):
             cfg["boards"].append(board)
         mark_read("pinterest")
-        print(f"{board}: {new} new of {len(pins)} read" + (" (the feed stops at about 25 pins: the board may hold more)" if len(pins) >= 20 else ""))
+        print(f"{board}: {new} new of {len(pins)} read" + (f" (the board holds {total}: Pinterest shows the others only to who signs in)" if total > len(pins) else ""))
     if failed:
         die(f"{failed} of {len(boards)} boards not read: what was saved before is still there")
 
