@@ -82,7 +82,9 @@ Pinterest shows the newest 50 or so pins of a board this way, and a few older on
 
 `/buongusto` is how Claude Code calls a skill. Elsewhere, say the same thing in your own words, in English or Italian.
 
-## See what it knows
+## In the terminal
+
+**You do not need this to use buongusto.** Asking for a button, a style or a direction happens in the chat with your agent. The panel is for the moments when you want to look for yourself: what is in the archive, where it came from, how old it is, and where that post you liked months ago went. It uses no AI, so it opens at once and costs nothing.
 
 Ask your agent to "add the buongusto command to my terminal". Then write:
 
@@ -90,13 +92,17 @@ Ask your agent to "add the buongusto command to my terminal". Then write:
 buongusto
 ```
 
-![The panel: a dial with one orbit for each source, and beside it the list of sources with amounts, ages and links](docs/panel.png)
+![The panel in a terminal, with sample data: a dial with one orbit for each source, and beside it the list of sources with amounts, ages and links](docs/panel.png)
 
 **The dial shows how fresh everything is.** Each source has its orbit. Its mark is at the top on the day you read it, then goes round like a clock hand: one turn is 30 days. A dashed orbit is a source you have not connected.
 
-Beside it, each source shows how much it holds, how old it is and the links it came from. One key connects, updates or disconnects. GitHub, public Pinterest boards and the archive you download from X connect right there. Instagram, Threads and recent X likes need your agent and a browser, so the panel gives you the sentence to say.
+**One key connects, updates or disconnects.** GitHub, public Pinterest boards and the archive you download from X connect right there. Instagram, Threads and recent X likes need your agent and a browser, so the panel gives you the sentence to say.
 
-Works on macOS and Linux, in English and Italian. Finding a component or a style stays in the chat, where someone can look at the pictures.
+**Press `f` to search everything you saved.** The results change while you type, from every connected source at once. Write a word, an author or a tag; more words narrow it down, and common Italian words find the English tags too. Arrows choose, enter opens. The dial lights up the source of the result you are on.
+
+![A search for “poster” in the panel, with sample data: results from three sources, with the words found lit up](docs/search.png)
+
+The search looks at words and tags, not at the pictures: your agent can do that, in the chat. Works on macOS and Linux, in English and Italian.
 
 ## Keep it fresh
 
@@ -155,7 +161,7 @@ Optional extras: `ffmpeg` and `yt-dlp` to study videos, Pillow for contact sheet
 
 ## Italiano
 
-Una skill che costruisce le interfacce partendo da quello che ti piace già: le librerie con la tua stella su GitHub e i tuoi like. Quando manca un componente ne propone 2-4 con il link, aspetta la tua scelta e lo adatta al progetto. Legge una fonte solo dopo il tuo sì e tiene tutto sul tuo computer. Puoi parlarle in italiano: "che bottone metto?", "parti dai miei like", "aggiorna buongusto", "ricordati che non mi piace l'effetto vetro", "stile supereroi", "collega pinterest" con il link di una bacheca pubblica. Per vedere e cambiare le fonti da solo c'è un pannello: chiedi "aggiungi il comando buongusto al terminale", poi scrivi `buongusto`.
+Una skill che costruisce le interfacce partendo da quello che ti piace già: le librerie con la tua stella su GitHub e i tuoi like. Quando manca un componente ne propone 2-4 con il link, aspetta la tua scelta e lo adatta al progetto. Legge una fonte solo dopo il tuo sì e tiene tutto sul tuo computer. Puoi parlarle in italiano: "che bottone metto?", "parti dai miei like", "aggiorna buongusto", "ricordati che non mi piace l'effetto vetro", "stile supereroi", "collega pinterest" con il link di una bacheca pubblica. Si usa dalla chat con il tuo agente. In più, se vuoi guardare da solo, c'è un pannello nel terminale: mostra le fonti, le collega e con `f` cerca in tutto quello che hai salvato. Chiedi "aggiungi il comando buongusto al terminale", poi scrivi `buongusto`.
 
 ## Licence
 

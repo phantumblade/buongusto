@@ -4,6 +4,7 @@ Opened by `taste.py` without arguments. It never reads a source by itself: every
 one key pressed by the user, then the same command an agent would run, in a separate process.
 Without a real terminal (a pipe, an agent) it prints the same page once and ends.
 """
+import collections
 import math
 import os
 import re
@@ -56,6 +57,8 @@ TEXT = {
         "x_not_found": "There is no like.js in there: it is in the data folder of the archive.", "no_gh": "The gh command is missing: https://cli.github.com, then `gh auth login`.",
         "none": "Nothing connected yet. Choose a source and press c.", "small": "Make the window a little larger.", "x_browser": "X's recent likes: tell your agent “update my likes in buongusto”.",
         "untitled": "untitled", "failed": "Something went wrong.",
+        "k_find": "search everything", "k_close": "close", "find": "Search", "found": "found", "found1": "found", "results": "Results", "nothing": "Nothing for “{q}”.",
+        "find_how": "A word, an author or a tag, in everything you saved. More words narrow it down.", "find_tags": "Your most used tags: {l}.",
     },
     "it": {
         "github": "stelle", "pinterest": "pin", "x": "like", "items": "elementi", "links": "Link dati da te",
@@ -77,6 +80,8 @@ TEXT = {
         "x_not_found": "Lì dentro non c'è like.js: sta nella cartella data dell'archivio.", "no_gh": "Manca il comando gh: https://cli.github.com, poi `gh auth login`.",
         "none": "Ancora niente di collegato. Scegli una fonte e premi c.", "small": "Allarga un po' la finestra.", "x_browser": "Like recenti di X: di' al tuo agente “aggiorna i miei like in buongusto”.",
         "untitled": "senza titolo", "failed": "Qualcosa è andato storto.",
+        "k_find": "cerca in tutto", "k_close": "chiudi", "find": "Cerca", "found": "trovati", "found1": "trovato", "results": "Risultati", "nothing": "Niente per “{q}”.",
+        "find_how": "Una parola, un autore o un'etichetta, in tutto quello che hai salvato. Più parole restringono.", "find_tags": "Le tue etichette più usate: {l}.",
     },
 }
 # the script speaks English: the errors a person can meet from here, in Italian
@@ -87,6 +92,19 @@ ERRORS_IT = [(r"short link", "È un link abbreviato: aprilo nel browser e copia 
              (r"try again later", "Pinterest non ha risposto come doveva: riprova più tardi."),
              (r"is the disk connected", "L'archivio non si raggiunge: il suo disco è collegato?"),
              (r"gh auth login", "GitHub non ti riconosce: scrivi `gh auth login` nel terminale, poi riprova.")]
+
+# tags and most posts are in English: how an Italian word starts, and the word to look for too
+MEANS_IT = {"superero": "superhero", "personagg": "character", "illustrazion": "illustration", "disegn": "illustration", "fumett": "comic",
+           "mascott": "mascot", "manifesto": "poster", "manifesti": "poster", "locandin": "poster", "caratter": "typeface", "tipografi": "typography", "marchi": "brand-identity",
+           "scur": "dark", "colorat": "colorful", "monocrom": "monochrome", "minimalist": "minimal", "sfumat": "gradient", "vetr": "glass", "isometri": "isometric",
+           "grigli": "grid-lines", "tecnic": "technical-drawing", "fotografi": "photo-led", "spazi": "space", "gatt": "cats", "animazion": "motion", "animat": "motion",
+           "moviment": "motion", "interazion": "interaction", "suon": "sound", "strument": "tool", "risors": "resource-list",
+           "botton": "button", "pulsant": "button", "interruttor": "toggle", "casell": "checkbox", "scheda": "card", "schede": "tab", "riquadr": "card",
+           "navigazion": "nav", "modulo": "form", "moduli": "form", "ricerc": "search", "tendin": "dropdown", "selettor": "picker", "finestr": "dialog", "pannell": "panel",
+           "notific": "notification", "avvis": "alert", "suggeriment": "tooltip", "fisarmonic": "accordion", "carosell": "carousel", "galleri": "gallery",
+           "grafic": "chart", "tabell": "table", "lista": "list", "icona": "icon", "icone": "icon", "prezz": "pricing", "abbonament": "pricing",
+           "copertin": "hero", "recension": "review", "profil": "profile", "caricament": "loader", "contator": "counter", "sfond": "background",
+           "superfic": "surface", "messagg": "message", "conversazion": "chat", "transizion": "transition"}
 
 
 def language():
@@ -289,20 +307,26 @@ def short(url):
     return re.sub(r"^https?://(www\.)?", "", url).rstrip("/")
 
 
+def plain(s):
+    """Without capitals and accents, letter by letter: positions stay the same."""
+    return "".join((unicodedata.normalize("NFD", c)[0].lower() or c)[0] for c in s)
+
+
 class Archive:
     """A read-only look at settings and database: opening the panel changes nothing."""
 
     def __init__(self, taste, names):
         cfg = taste.load_config()["sources"]
+        self.taste = taste
         self.home, self.sources, self.reachable = taste.HOME, [], True
         rows, latest = {}, {}
         if os.path.exists(taste.DB):
             try:
-                db = sqlite3.connect(Path(taste.DB).resolve().as_uri() + "?mode=ro", uri=True)
+                db = self.open()
                 for s, n, t, a in db.execute("SELECT source, count(*), sum(coalesce(tags,'')!=''), max(added) FROM items GROUP BY source"):
                     rows[s] = (n, t, a)
-                    latest[s] = db.execute("SELECT handle, text, CASE WHEN url LIKE ? THEN coalesce(json_extract(media, '$[0].url'), url) ELSE url END, tags "
-                                           "FROM items WHERE source=? ORDER BY coalesce(liked, added) DESC, rowid DESC LIMIT 6", (taste.CODED_PIN, s)).fetchall()
+                    latest[s] = db.execute(f"SELECT {self.ENTRY} FROM items i WHERE source=? ORDER BY coalesce(liked, added) DESC, rowid DESC LIMIT 6",
+                                           (taste.CODED_PIN, s)).fetchall()
                 db.close()
             except sqlite3.Error:
                 self.reachable = False
@@ -316,11 +340,58 @@ class Archive:
             links = [f"https://www.pinterest.com/{b}/" for b in c.get("boards", [])] or ([PAGES[s]] if on and s in PAGES else [])
             self.sources.append({"id": s, "name": names(s), "on": on, "n": n, "tagged": n if s == "github" else t,  # a star is found by its readme too
                                  "days": days, "old": on and (days or 0) >= OLD_DAYS, "links": links,
-                                 "latest": [(clean(h), clean(re.sub(r"\.? ?Board: .*", "", x or "")) or clean((g or "").replace(",", ", ")), u)
-                                            for h, x, u, g in latest.get(s, [])]})
+                                 "latest": [self.entry(*row)[1:4] for row in latest.get(s, [])]})
+
+    # the address that opens: see CODED_PIN
+    ENTRY = "i.source, i.handle, i.text, CASE WHEN i.url LIKE ? THEN coalesce(json_extract(i.media, '$[0].url'), i.url) ELSE i.url END, i.tags"
+
+    def open(self):
+        return sqlite3.connect(Path(self.taste.DB).resolve().as_uri() + "?mode=ro", uri=True)
+
+    @staticmethod
+    def entry(source, handle, text, url, tags):
+        """What a line shows of a saved thing: source, who, words, address, tags. Without words, its tags speak."""
+        who, tags = clean(handle), clean((tags or "").replace(",", ", "))
+        text = clean(re.sub(r"\.? ?Board: .*", "", text or "")) or tags
+        repo, _, rest = text.partition(" ")
+        if who and repo.lower().startswith(who.lower() + "/"):
+            return source, repo, rest, url, tags
+        return source, "@" + who if who else "", text, url, tags
 
     def count(self):
         return {s["id"]: s["n"] for s in self.sources}
+
+    def words(self, typed):
+        """What was typed, word by word, each with its meaning in English: 'bottoni scuri' -> [bottoni, button], [scuri, dark]"""
+        out = []
+        for w in re.findall(r"[^\W_]+", typed.lower()):
+            means = [word for start, word in MEANS_IT.items() if w.startswith(start) or (len(w) > 3 and start.startswith(w))]
+            out.append(list(dict.fromkeys([w, *means])))
+        return out
+
+    def ask(self, sql, *values):
+        """Rows from the connected sources only. `{on}` in the question stands for them."""
+        on = [s["id"] for s in self.sources if s["on"]]
+        try:
+            db = self.open()
+            try:
+                return db.execute(sql.replace("{on}", ",".join("?" * len(on))), [*values, *on]).fetchall()
+            finally:
+                db.close()
+        except sqlite3.Error:
+            return []
+
+    def search(self, words):
+        """Everything that has all the words, or their beginning, the closest first. Rows for `entry`."""
+        if not words:
+            return []
+        match = " AND ".join("(" + " OR ".join(f'"{v}"*' for v in same) + ")" for same in words)
+        return self.ask(f"SELECT {self.ENTRY} FROM fts JOIN items i ON i.id=fts.id WHERE fts MATCH ? AND i.source IN ({{on}}) "
+                        "ORDER BY bm25(fts, 0, 1.0, 1.0, 6.0), coalesce(i.liked, i.added) DESC", self.taste.CODED_PIN, match)
+
+    def common_tags(self, n=16):
+        seen = collections.Counter(t.strip() for tags, in self.ask("SELECT tags FROM items WHERE source IN ({on})") for t in (tags or "").split(","))
+        return [clean(t) for t, _ in seen.most_common(n + 3) if t not in ("", "non-design", "unclear")][:n]
 
 
 # ---------- the page ----------
@@ -332,12 +403,25 @@ class Panel:
         self.at, self.note, self.note_color = 0, "", None
         self.mode, self.typed, self.links = "list", "", []
         self.tick, self.turning, self.progress, self.job_name, self.error = 0, set(), "", "", ""
+        self.words, self.hits, self.pick, self.top, self.tags = [], [], 0, 0, []
         self.reload()
         if not any(s["on"] for s in self.a.sources):
             self.say(self.t["none"])
 
     def reload(self):
         self.a = Archive(self.taste, self.name)
+
+    def look(self):
+        """Search again, after each letter."""
+        self.words = self.a.words(self.typed)
+        self.hits, self.pick, self.top = self.a.search(self.words), 0, 0
+
+    @property
+    def lit(self):
+        """The source to light up: the selected one or, in a search, where the selected result comes from."""
+        if self.mode != "find" or not self.typed.strip():
+            return self.at
+        return next((i for i, s in enumerate(self.a.sources) if self.hits and s["id"] == self.hits[self.pick][0]), -1)
 
     @property
     def now(self):
@@ -366,16 +450,19 @@ class Panel:
         units = max(width(self.unit(s)) for s in self.a.sources)
         end = x + w - ages - 3 - units  # where units start
         names = min(max(width(s["name"]) for s in self.a.sources), max(end - 10 - x, 4))
+        finding, lit = self.mode == "find", self.lit
+        found = collections.Counter(hit[0] for hit in self.hits) if finding and self.typed.strip() else None
         for i, s in enumerate(self.a.sources):
-            here = i == self.at
-            if here:
+            here = i == lit
+            if here and not finding:
                 c.put(x - 2, y + i, ">", "hot")
                 c.cursor = (x - 2, y + i)
             c.put(x, y + i, cut(s["name"].upper(), names), "hot" if here else "main" if s["on"] else "low", here)
             for k in range(x + names + 2, end - 6, 2):
                 c.put(k, y + i, "·", "faint")
             if s["on"] or s["n"]:
-                c.right(end - 1, y + i, str(s["n"]) if self.a.reachable else "–", None if s["on"] else "low", here)
+                n = s["n"] if found is None or not s["on"] else found[s["id"]]  # in a search, how many of its things have the words
+                c.right(end - 1, y + i, str(n) if self.a.reachable else "–", None if s["on"] and (n or found is None) else "low", here)
                 c.put(end, y + i, self.unit(s).upper(), "mid" if s["on"] else "low")
             else:
                 c.right(end - 1, y + i, "–", "low")
@@ -416,10 +503,7 @@ class Panel:
         if s["on"] and s["n"]:
             untagged = s["n"] - s["tagged"]
             talk = fold(t["untagged"].format(n=untagged), w) if untagged else []
-            rows = []
-            for who, text, url in s["latest"][:9 - len(self.links)]:
-                repo, _, rest = text.partition(" ")
-                rows.append((repo, rest, url) if who and repo.lower().startswith(who.lower() + "/") else ("@" + who if who else "", text, url))
+            rows = s["latest"][:9 - len(self.links)]
             column = min(max([width(who) for who, _, _ in rows] or [0]), w // 3)
             for who, text, url in rows:
                 if y >= end - (len(talk) + 1 if talk else 0):
@@ -429,16 +513,88 @@ class Panel:
                 y += 1
                 para(" ".join(talk), "mid")
 
+    def bar(self, c, x, y, w):
+        """Closed it is one more key; open, one types there and the amount found is at its end."""
+        t = self.t
+        if self.mode != "find":
+            usable = self.can_find
+            c.put(x, y, "[f]", "hot" if usable else "faint")
+            c.put(x + 5, y, t["k_find"], "mid" if usable else "faint")
+            return
+        at = c.put(x, y, t["find"].upper(), "main", True) + 2
+        amount = f"{len(self.hits)} {t['found1' if len(self.hits) == 1 else 'found'].upper()}" if self.typed.strip() else ""
+        end, shown = x + w - width(amount), self.typed
+        while width(shown) > end - at - 3:
+            shown = shown[1:]
+        after = c.put(at, y, shown, None, True)
+        c.cursor = (after, y)
+        for k in range(end - 2, after + 1, -2):
+            c.put(k, y, "·", "faint")
+        c.put(end, y, amount, "hot" if self.hits else "low")
+
+    @property
+    def can_find(self):
+        return self.a.reachable and any(s["on"] and s["n"] for s in self.a.sources)
+
+    def results(self, c, x, y, w, end):
+        """What was found, wherever it comes from. The words looked for are lit, or the tag that has them."""
+        t = self.t
+        if not self.hits:
+            talk = [t["nothing"].format(q=clean(self.typed))] if self.typed.strip() else [t["find_how"]]
+            talk += [t["find_tags"].format(l=", ".join(self.tags))] if self.tags else []
+            for k, text in enumerate(talk):
+                for part in fold(text, w):
+                    if y < end:
+                        c.put(x, y, part, "mid" if k or not self.typed.strip() else None)
+                        y += 1
+                y += 1
+            return
+        room = max(end - y, 1)
+        self.top = max(min(self.top, self.pick), self.pick - room + 1)
+        rows = [self.a.entry(*row) for row in self.hits[self.top:self.top + room]]
+        names = max(width(s["name"]) for s in self.a.sources if s["on"])
+        names = min(names, w // 4)
+        column = min(max(width(hit[1]) for hit in rows), w // 3) if w >= 50 else 0
+        lit = re.compile(r"(?<![^\W_])(?:" + "|".join(re.escape(plain(v)) for same in self.words for v in same) + ")")
+        for k, (source, who, text, _, tags) in enumerate(rows):
+            here = self.top + k == self.pick
+            if here:
+                c.put(x - 2, y, ">", "hot")
+            c.put(x, y, cut(self.name(source).upper(), names), "hot" if here else "low", here)
+            at = x + names + 2
+            if column:
+                self.lighted(c, at, y, cut(who, column), "mid", here, lit)
+                at += column + 2
+            elif who and source == "github":
+                text = f"{who} {text}"
+            left = x + w - at
+            if not lit.search(plain(cut(text, left))) and not (column and lit.search(plain(cut(who, column)))):  # say why it is here
+                why, deep = [tag for tag in tags.split(", ") if lit.search(plain(tag))], lit.search(plain(text))
+                if why:
+                    text = " · ".join([*why[:2], *([text] if text and text != tags else [])])
+                elif deep:  # further along in a long text: start from the word before
+                    text = "…" + text[text.rfind(" ", 0, max(deep.start() - 10, 0)) + 1:]
+            self.lighted(c, at, y, cut(text or t["untitled"], left), None if text else "low", here, lit)
+            y += 1
+
+    @staticmethod
+    def lighted(c, x, y, text, color, bold, lit):
+        c.put(x, y, text, color, bold)
+        for m in lit.finditer(plain(text)):
+            c.put(x + width(text[:m.start()]), y, text[m.start():m.end()], "main", bold)
+
     def keys(self, c, x, y, w):
         """Above the keys to look around, below those that change something. They never move: one that cannot be used now is faint."""
         s, t = self.now, self.t
+        words = [max(width(t[k]) for k in ("k_pick", "k_connect", "k_board", "k_archive")), width(t["k_off"]), 0]
+        if self.mode == "find":
+            return self.hints(c, x, y, w, [[("↑↓", t["k_pick"], len(self.hits) > 1), (t["enter"], t["k_open"], bool(self.hits)), ("esc", t["k_close"], True)]], words)
         mine = s["id"] != "manual"
         connect = {"pinterest": "k_board", "x": "k_archive"}.get(s["id"], "k_connect") if s["on"] else "k_connect"
         self.hints(c, x, y, w, [
             [("↑↓", t["k_pick"], True), (f"1-{len(self.links)}" if len(self.links) > 1 else "1", t["k_open"], bool(self.links)), ("q", t["k_quit"], True)],
             [("c", t[connect], mine and not (s["on"] and s["id"] == "github")), ("d" if self.lang == "en" else "s", t["k_off"], mine and s["on"]),
-             ("a", t["k_update"], any(z["on"] for z in self.a.sources))]],
-            [max(width(t[k]) for k in ("k_pick", "k_connect", "k_board", "k_archive")), width(t["k_off"]), 0])
+             ("a", t["k_update"], any(z["on"] for z in self.a.sources))]], words)
 
     @staticmethod
     def hints(c, x, y, w, rows, labels=(0, 0, 0)):
@@ -487,7 +643,7 @@ class Panel:
 
     def frame(self, w, h, aspect=2.1):
         c, t = Canvas(w, h), self.t
-        if w < 58 or h < 17:
+        if w < 58 or h < max(17, 11 + len(self.a.sources)):
             c.put(1, 1, t["small"], room=w - 2)
             return c
         W, H = min(w, 176), min(h, 50)
@@ -506,29 +662,37 @@ class Panel:
             side = min(W // 2 - 2, W - 63, int(tall * aspect) + 8)  # the column beside it keeps room for its keys
             dial = Dial(c, L + 1, T + 2, side, tall, aspect)
             if dial.rows >= len(shown) + 2:
-                dial.draw(shown, self.at if self.at < len(shown) else -1, self.turning, self.tick / 24, t["today"].upper())
+                dial.draw(shown, self.lit if self.lit < len(shown) else -1, self.turning, self.tick / 24, t["today"].upper())
                 c.put(L + 3, B, t["scale"].format(n=TURN).upper(), "low")
                 x = L + side + 7
             else:
                 side = 0
         foot = B - 3
+        bar = foot - (2 if H >= 30 else 1)
         w = R - 2 - x
-        c.put(x, T + 2, t["sources"].upper(), "low")
         y = T + 4
+        # in a low window the results need the place of the sources
+        table = self.mode != "find" or bar - 1 - (y + len(self.a.sources) + 2) >= 6
+        c.put(x, T + 2, t["sources" if table else "results"].upper(), "low")
         if not self.a.reachable:
             for part in fold(t["no_disk"].format(p=self.a.home), w):
                 c.put(x, y, part, "warn")
                 y += 1
             y += 1
-        y = self.table(c, x, y, w) + 2
+        if table:
+            y = self.table(c, x, y, w) + 2
         note = fold(self.note, w)[:3] if self.note else []
         if self.mode == "list":
-            self.detail(c, x, y, w, foot - 1 - (len(note) + 1 if note else 0))
+            self.detail(c, x, y, w, bar - 1 - (len(note) + 1 if note else 0))
+        elif self.mode == "find":
+            self.results(c, x, y, w, bar - 1)
+        if self.mode in ("list", "find"):
+            self.bar(c, x, bar, w)
             self.keys(c, x, foot, w)
         else:
             self.hints(c, x, foot, w, [[], [(k, what, True) for k, what in self.ask(c, x, y, w)]])
         for k, part in enumerate(note):
-            c.put(x, foot - 1 - len(note) + k, part, self.note_color or "main")
+            c.put(x, bar - 1 - len(note) + k, part, self.note_color or "main")
         return c
 
     def page(self):
@@ -798,9 +962,16 @@ class App(Panel):
 
     def press(self, k):
         """False to leave."""
-        if self.mode == "input":
+        if self.mode in ("input", "find"):
+            before = self.typed
             if k == "esc":
                 self.mode = "list"
+            elif k == "enter" and self.mode == "find":
+                if self.hits:
+                    webbrowser.open(self.hits[self.pick][3])
+            elif k in ("up", "down"):
+                if self.mode == "find" and self.hits:
+                    self.pick = (self.pick + (1 if k == "down" else -1)) % len(self.hits)
             elif k == "enter":
                 self.confirm()
             elif k == "back":
@@ -811,6 +982,8 @@ class App(Panel):
                 self.typed += clean(k[1])
             elif len(k) == 1 and k.isprintable():
                 self.typed += k
+            if self.mode == "find" and self.typed != before:
+                self.look()
             return True
         if isinstance(k, tuple):
             return True
@@ -831,6 +1004,9 @@ class App(Panel):
                 webbrowser.open(self.links[n])
             elif k == "enter":
                 self.connect()
+        elif k in ("f", "/") and self.can_find:
+            self.mode, self.typed, self.tags = "find", "", self.a.common_tags()
+            self.look()
         elif k == "c":
             self.connect()
         elif k in ("a", "u"):
@@ -842,7 +1018,8 @@ class App(Panel):
     def run(self):
         size = None
         while True:
-            self.draw()
+            if not self.screen.buffer:  # when keys come fast, only the last one is worth drawing
+                self.draw()
             size, k = self.screen.size(), None
             while k is None and size == self.screen.size():
                 k = self.screen.key(0.25)

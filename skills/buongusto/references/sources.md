@@ -17,7 +17,7 @@ Ask before connecting each source, then `taste allow <source>`. Until then the s
 
 ## The panel
 
-`taste` without a command opens a page in the terminal where the user sees each source, where its material came from and how old it is, and can connect, update or disconnect it with one key. It is for them: you get the same page printed once, `taste sources` tells you more.
+`taste` without a command opens a page in the terminal where the user sees each source, where its material came from and how old it is, can connect, update or disconnect it with one key, and can search everything saved with `f`. It is for them: you get the same page printed once, `taste sources` tells you more.
 
 - `taste command` lets them open it by writing `buongusto`. It adds one small file, `~/.local/bin/buongusto`, so offer it and wait for a yes; `taste command --remove` deletes it. On macOS and Linux only.
 - From the panel they can connect GitHub, public Pinterest boards and X's official archive. For Instagram, Threads and recent X likes it gives them a sentence to tell you: that sentence is their yes to that source, follow its section below.
