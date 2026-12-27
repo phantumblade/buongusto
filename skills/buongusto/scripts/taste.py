@@ -18,6 +18,7 @@ import argparse
 import collections
 import concurrent.futures
 import hashlib
+import html
 import json
 import os
 import re
@@ -25,7 +26,10 @@ import shutil
 import sqlite3
 import subprocess
 import sys
+import urllib.error
+import urllib.parse
 import urllib.request
+import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 
 CONFIG = os.path.expanduser(os.environ.get("BUONGUSTO_CONFIG", "~/.config/buongusto/config.json"))
@@ -105,14 +109,14 @@ def cmd_setup(args):
 
 def cmd_allow(args):
     s = source_name(args.source)
-    CFG["sources"][s] = {"allowed": True, "since": now()[:10]}
+    CFG["sources"].setdefault(s, {}).update(allowed=True, since=now()[:10])  # boards and last read survive
     save_config(CFG)
     print(f"{s}: connected")
 
 
 def cmd_deny(args):
     s = source_name(args.source)
-    CFG["sources"][s] = {"allowed": False, "since": now()[:10]}
+    CFG["sources"].setdefault(s, {}).update(allowed=False, since=now()[:10])
     save_config(CFG)
     print(f"{s}: disconnected. What was already saved is kept but no longer used; `forget {s}` deletes it")
 
@@ -134,6 +138,8 @@ def cmd_forget(args):
     if s == "github":
         db.execute("DELETE FROM components")
     db.commit()
+    if CFG["sources"].get(s, {}).pop("boards", None):  # the names of the boards were saved data too
+        save_config(CFG)
     print(f"{s}: {len(ids)} items deleted (analysis cards are kept)")
 
 
@@ -203,6 +209,8 @@ def cmd_sources(args):
             continue
         read = CFG["sources"].get(s, {}).get("read") or (r["a"] if r else None)
         print(f"{s:10s} {state:14s} " + (f"{r['n']} items, {r['t']} tagged" if r else "empty") + ("" if s == "manual" else f", last read {ago(read)}"))
+        for b in CFG["sources"].get(s, {}).get("boards", []):
+            print(f"{'':10s} board {b}")
     if not CFG["sources"]:
         print("no source connected yet: ask the user which ones they allow")
 
@@ -461,6 +469,92 @@ def cmd_import(args):
           (f", {done.count(None)} skipped without a web address" if None in done else ""))
 
 
+# ---------- Pinterest boards ----------
+
+def board_name(link):
+    """https://it.pinterest.com/ann/posters/ -> ann/posters"""
+    link = link.strip()
+    if re.match(r"(https?://)?pin\.it/", link):
+        die("that is a short link: open it in the browser and copy the full address of the board")
+    m = re.fullmatch(r"(?:(?:https?://)?(?:[a-z]{2,3}\.)?pinterest\.[a-z.]{2,6}/)?([\w-]+)/([^/?#\s]+)(?:/[^?#\s]*)?(?:[?#]\S*)?", link)
+    if not m:
+        die(f"not a board: {link}. It looks like https://www.pinterest.com/<user>/<board>/")
+    user, board = m.group(1), urllib.parse.unquote(m.group(2))
+    if user in ("pin", "ideas", "search") or board in ("_saved", "_created"):
+        die(f"not a board: {link}. For a single pin use `add <url>`; for a board open it and copy its address")
+    return f"{user}/{board[:-4] if board.endswith('.rss') else board}"
+
+
+def read_board(board):
+    """The pins in a public board's feed: about 25, in no order of date, without signing in."""
+    try:
+        root = ET.fromstring(fetch_text(f"https://www.pinterest.com/{urllib.parse.quote(board)}.rss"))
+    except urllib.error.HTTPError as e:
+        raise ValueError("no public board there: check the address, secret boards cannot be read" if e.code == 404
+                         else f"Pinterest answered {e.code}: try again later") from e
+    except ET.ParseError as e:
+        raise ValueError("Pinterest did not send the list of pins: try again later") from e
+    except OSError as e:
+        raise ValueError(f"Pinterest cannot be reached ({e})") from e
+    title = (root.findtext("channel/title") or board.split("/")[1]).strip()
+    pins = []
+    for item in root.iter("item"):
+        body = html.unescape(item.findtext("description") or "")
+        img = re.search(r'https://i\.pinimg\.com/[^/"]+/([^"\s]+)', body)
+        link = (item.findtext("link") or "").strip()
+        if not img or not web_url(link):  # a removed pin, or one without a picture to look at
+            continue
+        words = [re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", s)).strip() for s in (html.unescape(item.findtext("title") or ""), body)]
+        try:
+            created = datetime.strptime((item.findtext("pubDate") or "")[5:16], "%d %b %Y").strftime("%Y-%m-%d")
+        except ValueError:
+            created = None
+        # most pins have no words of their own: the name of the board is what makes them findable
+        text = ". ".join([*dict.fromkeys(w for w in words if w), f"Board: {title}"])
+        pins.append({"url": link, "text": text, "created": created, "images": [f"https://i.pinimg.com/736x/{img.group(1)}"]})
+    return pins
+
+
+def cmd_pinterest(args):
+    """Connect public boards, or read again the ones already connected."""
+    need("pinterest")
+    cfg = CFG["sources"]["pinterest"]
+    boards = list(dict.fromkeys(map(board_name, args.boards))) or cfg.get("boards", [])
+    if not boards:
+        die("no board yet: `pinterest <address of a public board>`")
+    db = connect()
+    picture = {m["url"].rsplit("/", 1)[-1]: r["id"] for r in db.execute("SELECT id, media FROM items WHERE source='pinterest'")
+               for m in json.loads(r["media"] or "[]") if m.get("url")}
+    failed = 0
+    for board in boards:
+        try:
+            pins = read_board(board)
+        except ValueError as e:
+            print(f"{board}: {e}", file=sys.stderr)
+            failed += 1
+            continue
+        new = 0
+        for pin in pins:
+            name = pin["images"][0].rsplit("/", 1)[-1]
+            old = picture.get(name)
+            if not old:
+                picture[name] = save_link(db, "pinterest", pin)[0]
+                new += 1
+                continue
+            text = db.execute("SELECT text FROM items WHERE id=?", (old,)).fetchone()["text"] or ""
+            where = pin["text"].rsplit("Board: ", 1)[1]
+            if f"Board: {where}" not in text:  # saved before, or in another board too
+                db.execute("UPDATE items SET text=? WHERE id=?", (". ".join(filter(None, [text, f"Board: {where}"])), old))
+                reindex(db, old)
+        db.commit()
+        if board not in cfg.setdefault("boards", []):
+            cfg["boards"].append(board)
+        mark_read("pinterest")
+        print(f"{board}: {new} new of {len(pins)} read" + (" (the feed stops at about 25 pins: the board may hold more)" if len(pins) >= 20 else ""))
+    if failed:
+        die(f"{failed} of {len(boards)} boards not read: what was saved before is still there")
+
+
 def cmd_add(args):
     db = connect()
     r = save_link(db, "manual", {"url": args.url, "text": args.note, "tags": args.tags, "author": args.author,
@@ -663,22 +757,29 @@ def cmd_update(args):
     if not connected:
         die("no source connected yet: ask the user which ones they allow")
     db = connect()
-    failed = False
+    failed = []
     if "github" in connected:
         try:
             cmd_github(argparse.Namespace(refresh=False))
             print("\nreading the component pages of the starred libraries…")
             cmd_libs(argparse.Namespace(lib=None, force=False))
         except SystemExit:  # the reason is already on screen: the other sources still deserve their line
-            failed = True
-    browser = [s for s in connected if s != "github"]
+            failed.append("GitHub")
+    boards = CFG["sources"].get("pinterest", {}).get("boards") if "pinterest" in connected else None
+    if boards:
+        print("\nreading the Pinterest boards…")
+        try:
+            cmd_pinterest(argparse.Namespace(boards=[]))
+        except SystemExit:
+            failed.append("Pinterest")  # each board already said what went wrong
+    browser = [s for s in connected if s != "github" and not (s == "pinterest" and boards)]
     if browser:
         print("\nTO READ WITH THE USER (this script has no access to their accounts, see references/sources.md)")
         for s in browser:
             r = db.execute("SELECT count(*) n, max(added) a FROM items WHERE source=?", (s,)).fetchone()
             print(f"  {s:10s} {r['n']} items, last read {ago(CFG['sources'][s].get('read') or r['a'])}")
     if failed:
-        die("GitHub was not updated: what was saved before is still there")
+        die(f"not updated completely: {', '.join(failed)}. What was saved before is still there")
 
 
 # ---------- searching ----------
@@ -927,15 +1028,22 @@ def cmd_frames(args):
 
 
 def cmd_contact(args):
-    """Numbered contact sheets of the likes without tags, to tag them at a glance."""
+    """Numbered contact sheets: likes without tags, to tag them at a glance, or everything about a theme, to study it."""
     try:
         from PIL import Image, ImageDraw, ImageFont
     except ImportError:
         die("Pillow is missing (pip install pillow)")
     db = connect()
-    ok = [args.source] if args.source else [s for s in ["manual", *CFG["sources"]] if allowed(s) and s != "github"]
-    sql = f"SELECT * FROM items WHERE source IN ({','.join('?' * len(ok))})" + ("" if args.all else " AND coalesce(tags,'')=''")
-    rows = db.execute(sql + " ORDER BY added, id DESC LIMIT ? OFFSET ?", (*ok, args.limit, args.offset)).fetchall()
+    if args.about:  # a theme can be anything, so what design searches leave out counts too
+        found = search_items(db, fts_query(re.split(r"[\s,]+", " ".join(args.about))), 10**6, args.source, media=True,
+                             everything=True, skip_github=True)
+        rows = found[args.offset:args.offset + args.limit]
+        if not rows:
+            die("no picture about that in the archive: try other words, or connect a source that has some")
+    else:
+        ok = [args.source] if args.source else [s for s in ["manual", *CFG["sources"]] if allowed(s) and s != "github"]
+        sql = f"SELECT * FROM items WHERE source IN ({','.join('?' * len(ok))})" + ("" if args.all else " AND coalesce(tags,'')=''")
+        rows = db.execute(sql + " ORDER BY added, id DESC LIMIT ? OFFSET ?", (*ok, args.limit, args.offset)).fetchall()
     tdir, out = os.path.join(HOME, "thumbs"), os.path.join(HOME, "contact")
     os.makedirs(tdir, exist_ok=True)
     shutil.rmtree(out, ignore_errors=True)
@@ -972,14 +1080,18 @@ def cmd_contact(args):
             kind = ",".join(sorted({m["type"] for m in json.loads(r["media"] or "[]")})) or "text"
             d.rectangle([x + 5, y + 5, x + 52, y + 33], fill="black")
             d.text((x + 10, y + 7), str(n), fill="white", font=font)
-            d.text((x + 6, y + H - 42), f"@{r['handle']} - {kind}", fill="black", font=small)
+            d.text((x + 6, y + H - 42), f"@{r['handle'] or '?'} - {kind}", fill="black", font=small)
             d.text((x + 6, y + H - 23), re.sub(r"\s+", " ", r["text"] or "")[:48], fill="#444", font=small)
-            legend.append({"n": n, "id": r["id"], "text": (r["text"] or "")[:160]})
+            legend.append({"n": n, "id": r["id"], "url": r["url"], "by": r["handle"], "seen": bool(p), "text": (r["text"] or "")[:160]})
         sheets.append(os.path.join(out, f"sheet_{s // per + 1:02d}.jpg"))
         sheet.save(sheets[-1], quality=82)
     with open(os.path.join(out, "legend.json"), "w", encoding="utf-8") as f:
         json.dump(legend, f, ensure_ascii=False, indent=0)
-    print(json.dumps({"sheets": sheets, "legend": os.path.join(out, "legend.json"), "items": len(cells)}, indent=1))
+    report = {"sheets": sheets, "legend": os.path.join(out, "legend.json"), "items": len(cells)}
+    if args.about:  # what an honest summary has to say about its own basis
+        report |= {"found": len(found), "with_picture": sum(e["seen"] for e in legend), "sources": collections.Counter(r["source"] for r in rows),
+                   "known_authors": len({r["handle"] for r in rows if r["handle"]}), "without_author": sum(not r["handle"] for r in rows)}
+    print(json.dumps(report, indent=1))
 
 
 def cmd_card(args):
@@ -1019,7 +1131,7 @@ def main():
     cmd("allow", cmd_allow, "connect a source, after the user said yes", a("source"))
     cmd("deny", cmd_deny, "disconnect a source", a("source"))
     cmd("forget", cmd_forget, "delete what was saved from a source", a("source"), a("--yes", **yes))
-    cmd("update", cmd_update, "refresh GitHub stars and libraries, and list what else is getting old")
+    cmd("update", cmd_update, "refresh GitHub stars, libraries and Pinterest boards, and list what else is getting old")
     cmd("prefs", cmd_prefs, "lasting taste the user stated in words", a("--add", metavar="TEXT"), a("--remove", type=int, metavar="NUMBER"))
     cmd("find", cmd_find, "components and liked work for one need", a("words", nargs="+"),
         a("--platform", choices=["web", "vue", "compose", "android-view", "swiftui", "react-native", "flutter"]),
@@ -1039,10 +1151,11 @@ def main():
     cmd("import-x", cmd_import_x, "import likes collected from X", a("file"))
     cmd("import-x-archive", cmd_import_x_archive, "import like.js from the official X archive", a("file"))
     cmd("known-x", cmd_known_x, "ids already saved from X", a("n", type=int, nargs="?", default=60))
+    cmd("pinterest", cmd_pinterest, "connect public boards, or read the connected ones again", a("boards", nargs="*", metavar="board"))
     cmd("import", cmd_import, "import from any other source", a("file"), a("--source", required=True))
     cmd("untagged", cmd_untagged, "items without tags", a("--source"), a("--limit", type=int, default=30))
     cmd("tag", cmd_tag, "set tags", a("ids", nargs="+"), a("--tags", nargs="+", required=True), a("--add", **yes))
-    cmd("contact", cmd_contact, "numbered sheets of untagged likes", a("--source"), a("--limit", type=int, default=64),
+    cmd("contact", cmd_contact, "numbered sheets of untagged likes, or of a theme", a("--about", nargs="+", metavar="WORD"), a("--source"), a("--limit", type=int, default=64),
         a("--offset", type=int, default=0), a("--all", **yes))
     cmd("tag-batch", cmd_tag_batch, "set many tags from a JSON file", a("file"), a("--legend"))
     args = p.parse_args()

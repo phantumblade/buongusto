@@ -39,6 +39,7 @@ It asks which sources you allow, reads your stars, finds the component libraries
 - "Give me three directions for the landing page, starting from my likes."
 - "How does the animation in this post work?"
 - "Save this link, I like the type."
+- "What drawing style runs through the superheroes I saved?"
 
 ## What a proposal looks like
 
@@ -61,9 +62,29 @@ A like never says why. Say it once, and it counts in every project:
 
 Your words go into a small text file you can read and edit, `~/.config/buongusto/preferences.md`. They come before your likes; what you ask in the moment and the rules of the project come before them.
 
+## Find your style in a theme
+
+Superheroes, posters, album covers: ask for the style of anything you saved.
+
+```
+/buongusto stile supereroi
+```
+
+It opens the pictures you saved on that theme, separates what every comic does from what keeps coming back in your choices, and gives you up to three directions. Next to each one you find the pictures it comes from, how many were looked at, and a warning when it stands on just one. If they have no style in common, it says so.
+
+Pinterest is a good place to start. For a public board, the address is enough, with no sign-in:
+
+```
+/buongusto collega pinterest https://www.pinterest.com/you/your-board/
+```
+
+Pinterest hands out about 25 pins per board this way, not always the latest. A small board on one subject works better than a huge one.
+
+`/buongusto` is how Claude Code calls a skill. Elsewhere, say the same thing in your own words, in English or Italian.
+
 ## Keep it fresh
 
-**Your taste.** Say "update buongusto". It reads your new stars and refreshes the libraries by itself, then tells you which other sources are getting old. Those are read only with you, in a browser where you are signed in.
+**Your taste.** Say "update buongusto". It reads your new stars, refreshes the libraries and reads your Pinterest boards again by itself, then tells you which other sources are getting old. Those are read only with you, in a browser where you are signed in.
 
 **The skill itself**, depending on how you installed it:
 
@@ -88,7 +109,8 @@ To propose something, your agent reads the results it finds, so those pass throu
 |---|---|
 | GitHub stars | with your own GitHub CLI |
 | X likes | from the official archive you download, or from the page while you are signed in |
-| Threads, Instagram, Pinterest and others | from their export or a page you opened, as a simple list. Newer and less tested |
+| Pinterest public boards | from the feed Pinterest serves for each board, about 25 pins, no sign-in |
+| Threads, Instagram and others | from their export or a page you opened, as a simple list. Newer and less tested |
 | Single links | you paste them |
 | [Open UI](https://openui.lol) | public gallery, nothing to connect |
 
@@ -103,11 +125,11 @@ Every result shows its licence. If a library has none, the skill says to look an
 ```
 skills/buongusto/
 ├── SKILL.md                   what the agent follows
-├── references/directions.md   proposing a direction, studying a reference
+├── references/directions.md   directions, the style of a theme, studying a reference
 ├── references/sources.md      connecting, updating and tagging sources
 ├── scripts/taste.py           the archive: one file, no packages to install
 ├── scripts/collect_x.js       reads likes already loaded in the page
-└── evals/                     three test cases
+└── evals/                     four test cases
 ```
 
 You can use the archive without an agent too: `python3 skills/buongusto/scripts/taste.py find toggle --platform web`. It understands English and Italian words.
@@ -116,7 +138,7 @@ Optional extras: `ffmpeg` and `yt-dlp` to study videos, Pillow for contact sheet
 
 ## Italiano
 
-Una skill che costruisce le interfacce partendo da quello che ti piace già: le librerie con la tua stella su GitHub e i tuoi like. Quando manca un componente ne propone 2-4 con il link, aspetta la tua scelta e lo adatta al progetto. Legge una fonte solo dopo il tuo sì e tiene tutto sul tuo computer. Puoi parlarle in italiano: "che bottone metto?", "parti dai miei like", "aggiorna buongusto", "ricordati che non mi piace l'effetto vetro".
+Una skill che costruisce le interfacce partendo da quello che ti piace già: le librerie con la tua stella su GitHub e i tuoi like. Quando manca un componente ne propone 2-4 con il link, aspetta la tua scelta e lo adatta al progetto. Legge una fonte solo dopo il tuo sì e tiene tutto sul tuo computer. Puoi parlarle in italiano: "che bottone metto?", "parti dai miei like", "aggiorna buongusto", "ricordati che non mi piace l'effetto vetro", "stile supereroi", "collega pinterest" con il link di una bacheca pubblica.
 
 ## Licence
 

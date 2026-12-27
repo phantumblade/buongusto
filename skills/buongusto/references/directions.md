@@ -1,6 +1,7 @@
 # Directions and references
 
 - [Propose a direction](#propose-a-direction)
+- [The style of a theme](#the-style-of-a-theme)
 - [Study a reference](#study-a-reference)
 - [Card template](#card-template)
 - [Open UI](#open-ui)
@@ -21,6 +22,25 @@ For "I want to make a footer", "give me ideas for the landing page", "restyle th
    - what keeps it from being generic.
 
 Wait for the choice before building. If the agent has design skills, hand the chosen direction to them.
+
+## The style of a theme
+
+For "stile supereroi", "what drawing style do I like?", "the look of the posters I saved". The theme can be anything the user saved, fan art included. The answer describes **what they like about it**, not what the theme usually looks like.
+
+1. **Gather.** `taste contact --about <words> --limit 48` makes numbered sheets of every saved picture on the theme and a `legend.json` with the links. Widen the words, in English and in the user's language: supereroi → `superhero supereroi marvel spider-man batman comic`. It matches loosely, so leave out what is off the theme. Without Pillow, `taste search <words> --media --everything`, then `taste media <id>`.
+2. **Look.** Open every sheet, then 5-8 of the strongest at full size with `taste media <id>`, from different authors when they are known. Never describe a style from titles, tags or what you know of the theme: a picture you did not open does not count.
+3. **Compare** line, shadow, colour (values sampled from the file), pose and framing, texture. Then split what you see in two: what belongs to the genre, true of any comic or poster, and what comes back in **this** user's choices. The second is the answer.
+4. **Answer** with the traits, then up to three directions, your pick first. For each direction: the references it stands on, concrete choices, what keeps it from being generic.
+
+Four things are always said:
+- **The proof**: beside each trait and direction, the pictures it comes from, with their links.
+- **The basis**: how many pictures you looked at, out of how many found. For a Pinterest board add that its feed gives only about 25 pins, in no order of date: it is a sample, not the whole board nor the latest taste.
+- **What is weak**: a direction or a trait that stands on one picture or one author is marked as such. Pins rarely name their author: say that you cannot tell how many hands are behind them, and do not guess names.
+- **When there is no style**: fewer than 5 pictures on the theme is too little, so say it, show what there is and offer to connect or save more. Pictures that do not go together are two or three separate tastes: name them, do not average them.
+
+End by asking if they recognise themselves in it. A style found this way is a reading, not a stated preference: save nothing with `taste prefs` unless they say so.
+
+To make something out of it, take the principles. Characters, drawings and the hand of a single named artist stay with their owners.
 
 ## Study a reference
 

@@ -4,6 +4,7 @@
 - [Update](#update)
 - [GitHub stars](#github-stars)
 - [X likes](#x-likes)
+- [Pinterest boards](#pinterest-boards)
 - [Any other source](#any-other-source)
 - [Tags](#tags)
 
@@ -15,7 +16,7 @@ Ask before connecting each source, then `taste allow <source>`. Until then the s
 
 ## Update
 
-`taste update` does alone what can be done alone: it reads the new GitHub stars and rebuilds the index of component pages. Then it lists the other connected sources with the days since they were last read, because those need a browser where the user is signed in.
+`taste update` does alone what can be done alone: it reads the new GitHub stars, rebuilds the index of component pages and reads the connected Pinterest boards again. Then it lists the other connected sources with the days since they were last read, because those need a browser where the user is signed in.
 
 1. Check the tags it guessed for new stars, as below.
 2. Tell the user in a few lines what is new and which sources are getting old. Offer to read those; do not start by yourself.
@@ -44,9 +45,22 @@ Two ways. Tell the user about both and let them choose.
 
 If X shows a warning or a challenge, stop and tell the user.
 
+## Pinterest boards
+
+Public boards need no sign-in: Pinterest serves a feed for each one, and the script reads only that.
+
+1. Ask for the address of the board (open it, copy the address). If Pinterest is not connected yet, giving the link to connect it is the yes: `taste allow pinterest`.
+2. `taste pinterest <address> [<address>…]` saves the pins and remembers the boards. `taste pinterest` alone, or `taste update`, reads them again; known pins are never saved twice.
+3. Most pins have no text. Tag them, as below: `taste contact --source pinterest`.
+
+Tell the user what it cannot do:
+- the feed gives **about 25 pins**, in no order of date. Reading again adds a pin only if it shows up there. A small board on one subject is covered whole; for a big one, suggest gathering the favourites in a board of their own;
+- a secret board cannot be read. Do not suggest making it public just for this: use the way below;
+- when Pinterest refuses or asks to sign in, stop. Do not look for a way around it.
+
 ## Any other source
 
-Threads, Instagram saves, Pinterest boards, Dribbble, Are.na, bookmarks. Prefer the service's own export ("download your information"). Otherwise read the page the user has open, at reading pace, with the same limits as X.
+Threads, Instagram saves, secret or whole Pinterest boards, Dribbble, Are.na, bookmarks. Prefer the service's own export ("download your information"). Otherwise read the page the user has open, at reading pace, with the same limits as X.
 
 Write a JSON list, only `url` is required, then `taste import <file> --source threads`:
 
@@ -65,7 +79,7 @@ Tags make posts without text findable. Keep one vocabulary, in English, lowercas
 - **style**: big-type, monochrome, colorful, gradient, glass, neumorphic, editorial, minimal, grid-lines, technical-drawing, hud, ascii, pixel, isometric, photo-led, dark;
 - **medium and platform**: web, ios, swiftui, android, compose, material, react, vue, react-native, flutter, macos, motion, interaction, sound, shader;
 - **resource**: ai-skill, ai-ui, anti-slop, resource-list, tool, app, product-design;
-- **non-design** for news, games and fan art, which searches leave out; **unclear** when you cannot tell.
+- **non-design** for news, games and fan art, which component searches leave out and `stile` still finds. Add the subject too (`superhero`, `space`, `cats`): it is how a theme is found; **unclear** when you cannot tell.
 
 In bulk:
 1. `taste contact --limit 200` makes numbered sheets of untagged likes, 16 per image, and a `legend.json`;
