@@ -6,6 +6,7 @@
 - [GitHub stars](#github-stars)
 - [X likes](#x-likes)
 - [Pinterest boards](#pinterest-boards)
+- [Threads saved posts](#threads-saved-posts)
 - [Any other source](#any-other-source)
 - [Tags](#tags)
 
@@ -67,11 +68,27 @@ Tell the user what it cannot do:
 - a secret board cannot be read. Do not suggest making it public just for this: use the way below;
 - when Pinterest refuses or asks to sign in, stop. Do not look for a way around it.
 
+## Threads saved posts
+
+Saved posts are visible only to the user, so there is no way without their account. Threads' terms restrict automated collection: say it plainly and let the user decide. The other way is their own export ("download your information"), then [Any other source](#any-other-source).
+
+**From the page.** It needs a browser you can drive where **the user** has already signed in. Ask which browser that is before asking them to sign in anywhere else: connecting the one they use every day avoids the password altogether.
+1. `taste allow threads` after their yes. Open `https://www.threads.com/saved`. If a sign-in page appears, stop and ask the user to sign in. Never type credentials.
+2. Run `scripts/collect_threads.js` in the page, then `window.__known = new Set(<output of taste known threads>)`.
+3. Repeat `await window.__run(30000)` until `done` is true; `why` says the reason. It stops after five posts already saved, at the end of the page, or at 100 posts.
+4. Read them with `JSON.stringify(window.__export(0,30))`, then 30-60 and so on. Leave out what is not a reference, above all other people's personal posts. What you leave out comes back at every update: leave it out again.
+5. Tag now, while the page is open. Pictures are not exported, because their addresses stop working: `await window.__show('<id>')` brings a post back on screen, then take a screenshot. Add `"tags": "…"` to each post, as in [Tags](#tags).
+6. Write the list to a temporary JSON file, then `taste import <file> --source threads`. Close the tab you opened.
+
+These posts have a link and tags but no picture in the archive, so contact sheets show them empty. Do not fetch the pictures from the public pages one by one: Threads soon answers with a sign-in page.
+
+If Threads shows a warning or a challenge, stop and tell the user.
+
 ## Any other source
 
-Threads, Instagram saves, secret or whole Pinterest boards, Dribbble, Are.na, bookmarks. Prefer the service's own export ("download your information"). Otherwise read the page the user has open, at reading pace, with the same limits as X.
+Instagram saves, secret or whole Pinterest boards, Dribbble, Are.na, bookmarks. Prefer the service's own export ("download your information"). Otherwise read the page the user has open, at reading pace, with the same limits as X.
 
-Write a JSON list, only `url` is required, then `taste import <file> --source threads`:
+Write a JSON list, only `url` is required, then `taste import <file> --source instagram`:
 
 ```json
 [{"url": "https://…", "author": "Ann", "handle": "@ann", "text": "…", "images": ["https://…"],
@@ -88,7 +105,7 @@ Tags make posts without text findable. Keep one vocabulary, in English, lowercas
 - **style**: big-type, monochrome, colorful, gradient, glass, neumorphic, editorial, minimal, grid-lines, technical-drawing, hud, ascii, pixel, isometric, photo-led, dark;
 - **medium and platform**: web, ios, swiftui, android, compose, material, react, vue, react-native, flutter, macos, motion, interaction, sound, shader;
 - **resource**: ai-skill, ai-ui, anti-slop, resource-list, tool, app, product-design;
-- **non-design** for news, games and fan art, which component searches leave out and `stile` still finds. Add the subject too (`superhero`, `space`, `cats`): it is how a theme is found; **unclear** when you cannot tell.
+- **non-design** for news, games and fan art, which component searches leave out and `stile` still finds. Add the subject too (`space`, `cats`, `cars`): it is how a theme is found; **unclear** when you cannot tell.
 
 In bulk:
 1. `taste contact --limit 200` makes numbered sheets of untagged likes, 16 per image, and a `legend.json`;

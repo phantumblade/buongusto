@@ -5,4 +5,4 @@ timeout_seconds: 600
 allowed_tools: [Read, Glob, Grep, Skill, Write, Edit, Bash]
 ---
 
-Che stile di disegno mi piace nei supereroi? Parti da quello che ho salvato.
+Che stile mi piace nelle copertine dei dischi? Parti da quello che ho salvato.

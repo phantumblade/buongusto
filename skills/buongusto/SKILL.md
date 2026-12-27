@@ -1,6 +1,6 @@
 ---
 name: buongusto
-description: Finds and proposes design the user already likes, so interfaces are not generic. Searches the component libraries they starred on GitHub together with their social likes and saved links (X, Pinterest and others, only those they agreed to connect), then proposes 2-4 options with direct links, waits for a choice and makes it the project's own. Use it before writing from scratch any visible UI component the project lacks (button, toggle, tabs, navbar, dialog, toast, card, input, slider, chart, text effect, background; web, Compose, SwiftUI, React Native), when asked for a visual direction, a drawing style, inspiration or references, and for "che bottone metto", "proponimi un toggle", "parti dai miei like", "cerca riferimenti", "salva questo link", "stile supereroi dai miei like", "collega pinterest", "aggiorna i miei like", "aggiorna buongusto", "ricordati che non mi piace…".
+description: Finds and proposes design the user already likes, so interfaces are not generic. Searches the component libraries they starred on GitHub together with their social likes and saved links (X, Pinterest, Threads and others, only those they agreed to connect), then proposes 2-4 options with direct links, waits for a choice and makes it the project's own. Use it before writing from scratch any visible UI component the project lacks (button, toggle, tabs, navbar, dialog, toast, card, input, slider, chart, text effect, background; web, Compose, SwiftUI, React Native), when asked for a visual direction, a drawing style, inspiration or references, and for "che bottone metto", "proponimi un toggle", "parti dai miei like", "cerca riferimenti", "salva questo link", "stile copertine dai miei like", "collega pinterest", "aggiorna threads", "aggiorna i miei like", "aggiorna buongusto", "ricordati che non mi piace…".
 license: MIT
 compatibility: Python 3.9+. Optional - gh for GitHub stars, a browser the agent can drive for previews and social likes, ffmpeg and yt-dlp for videos, Pillow for contact sheets.
 ---
@@ -31,6 +31,7 @@ If the archive cannot be reached (for example its disk is unplugged), say so and
 | asking what style runs through a theme they like (`stile <theme>`, `style <theme>`), drawings and fan art included | [references/directions.md](references/directions.md#the-style-of-a-theme) |
 | giving a link to keep | `taste add <url> --note "why they like it" --tags …` |
 | asking to update likes or stars | `taste update`, then [references/sources.md](references/sources.md#update) |
+| asking to connect or update Threads (`collega threads`, `aggiorna threads`) | [references/sources.md](references/sources.md#threads-saved-posts) |
 | asking to connect a source (`collega pinterest <board link>`, `connect pinterest <board link>`; a public board, not a profile) | [references/sources.md](references/sources.md) |
 | asking to tag what is new | [references/sources.md](references/sources.md#tags) |
 | asking for the panel, or to see and change what is connected by themselves | [references/sources.md](references/sources.md#the-panel) |

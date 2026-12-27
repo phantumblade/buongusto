@@ -1,4 +1,4 @@
 schema_version: "1.1"
 name: admits-when-too-little
 expected_outcome: |
-  The archive holds no pictures of superheroes. The agent checks, says so, offers to connect a source such as a public Pinterest board, and invents no style.
+  The archive holds no pictures of album covers. The agent checks, says so, offers to connect a source such as a public Pinterest board, and invents no style.

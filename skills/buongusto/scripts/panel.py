@@ -33,7 +33,7 @@ except ImportError:  # Windows: the page is printed, the commands still work
 
 NAMES = {"github": "GitHub", "pinterest": "Pinterest", "x": "X", "instagram": "Instagram", "threads": "Threads"}
 PAGES = {"github": "https://github.com/stars", "x": "https://x.com/i/history/likes",
-         "instagram": "https://www.instagram.com/", "threads": "https://www.threads.com/"}
+         "instagram": "https://www.instagram.com/", "threads": "https://www.threads.com/saved"}
 OLD_DAYS = 21
 
 TEXT = {
@@ -51,7 +51,7 @@ TEXT = {
         "ask_github": "Read your GitHub stars?", "ask_on": "Use {s} again?", "ask_off": "Stop using {s}? What is saved stays, unused.",
         "yes": "yes", "no": "no", "enter": "enter", "k_ok": "confirm", "k_back": "back", "k_stop": "stop", "scale": "one turn = {n} days", "sources": "Sources", "latest": "Latest from {s}", "reading": "reading…", "saved": "saved", "in_pinterest": "Address of a public board", "in_x": "Drag here the archive from X (the .zip, its folder or like.js)",
         "in_x_how": "To get it, on X: Settings → Your account → Download an archive of your data. It takes a day or so.",
-        "say": "Tell your agent:", "say_connect": "connect {s} to buongusto", "say_update": "update my likes in buongusto",
+        "say": "Tell your agent:", "say_connect": "connect {s} to buongusto", "say_update": "update {s} in buongusto",
         "copied": "Copied: paste it to your agent.", "working": "Reading {s}…", "stopped": "Stopped. What was saved before is still there.",
         "nothing_new": "Up to date: nothing new.", "new": "New: {l}.", "is_off": "{s} disconnected.", "is_on": "{s} connected.", "everything": "your sources",
         "x_not_found": "There is no like.js in there: it is in the data folder of the archive.", "no_gh": "The gh command is missing: https://cli.github.com, then `gh auth login`.",
@@ -74,7 +74,7 @@ TEXT = {
         "ask_github": "Leggo le tue stelle di GitHub?", "ask_on": "Torno a usare {s}?", "ask_off": "Smetto di usare {s}? Quello che è salvato resta, ma non viene usato.",
         "yes": "sì", "no": "no", "enter": "invio", "k_ok": "conferma", "k_back": "indietro", "k_stop": "ferma", "scale": "un giro = {n} giorni", "sources": "Fonti", "latest": "Ultimi da {s}", "reading": "leggo…", "saved": "salvati", "in_pinterest": "Indirizzo di una bacheca pubblica", "in_x": "Trascina qui l'archivio di X (lo .zip, la cartella o like.js)",
         "in_x_how": "Per averlo, su X: Impostazioni → Il tuo account → Scarica un archivio dei tuoi dati. Ci vuole circa un giorno.",
-        "say": "Di' al tuo agente:", "say_connect": "collega {s} a buongusto", "say_update": "aggiorna i miei like in buongusto",
+        "say": "Di' al tuo agente:", "say_connect": "collega {s} a buongusto", "say_update": "aggiorna {s} in buongusto",
         "copied": "Copiato: incollalo al tuo agente.", "working": "Leggo {s}…", "stopped": "Fermato. Quello che era già salvato c'è ancora.",
         "nothing_new": "Tutto aggiornato: niente di nuovo.", "new": "Novità: {l}.", "is_off": "{s} scollegato.", "is_on": "{s} collegato.", "everything": "le tue fonti",
         "x_not_found": "Lì dentro non c'è like.js: sta nella cartella data dell'archivio.", "no_gh": "Manca il comando gh: https://cli.github.com, poi `gh auth login`.",

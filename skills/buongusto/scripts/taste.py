@@ -448,6 +448,13 @@ def cmd_known_x(args):
     print(json.dumps([r["id"][2:] for r in rows]))
 
 
+def cmd_known(args):
+    """The last part of each saved address, which is how a page collector recognises a post."""
+    s = source_name(args.source)
+    rows = connect().execute("SELECT url FROM items WHERE source=? ORDER BY added DESC, id DESC LIMIT ?", (s, args.n))
+    print(json.dumps([r["url"].split("?")[0].rstrip("/").rsplit("/", 1)[-1] for r in rows]))
+
+
 def save_link(db, source, it):
     if not web_url(it.get("url")):
         return None
@@ -876,7 +883,7 @@ def search_items(db, query, limit, source=None, media=False, everything=False, s
 
 
 def brief(r, width=140):
-    text = re.sub(r"\s+", " ", r["text"] or "")[:width]
+    text = one_line(r["text"] or "")[:width]
     kinds = ",".join(sorted({m["type"] for m in json.loads(r["media"] or "[]")})) or "text"
     card = "  ✎ has a card" if os.path.exists(os.path.join(HOME, "cards", safe(r["id"]) + ".md")) else ""
     return f"  {r['id']}  @{r['handle']}  ({kinds}) [{r['tags']}]{card}\n      {r['url']}\n      {text}"
@@ -1253,6 +1260,7 @@ def main():
     cmd("import-x", cmd_import_x, "import likes collected from X", a("file"))
     cmd("import-x-archive", cmd_import_x_archive, "import like.js from the official X archive", a("file"))
     cmd("known-x", cmd_known_x, "ids already saved from X", a("n", type=int, nargs="?", default=60))
+    cmd("known", cmd_known, "ids already saved from another source, for its page collector", a("source"), a("n", type=int, nargs="?", default=200))
     cmd("pinterest", cmd_pinterest, "connect public boards, or read the connected ones again", a("boards", nargs="*", metavar="board"))
     cmd("import", cmd_import, "import from any other source", a("file"), a("--source", required=True))
     cmd("untagged", cmd_untagged, "items without tags", a("--source"), a("--limit", type=int, default=30))

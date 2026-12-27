@@ -39,11 +39,11 @@ It asks which sources you allow, reads your stars, finds the component libraries
 - "Give me three directions for the landing page, starting from my likes."
 - "How does the animation in this post work?"
 - "Save this link, I like the type."
-- "What drawing style runs through the superheroes I saved?"
+- "What drawing style runs through the album covers I saved?"
 
 ## What a proposal looks like
 
-Asked for a notifications toggle on a dark, calm settings page with small corners, it searched 31 toggles in 6 starred libraries, opened the likely ones and put this one first:
+Asked for a notifications toggle on a dark, calm settings page with small corners, it searched the toggles of every starred library, opened the likely ones and put this one first:
 
 > **1. Switch, Nexvyn UI** · [ui.nexvyn.dev/components/switch](https://ui.nexvyn.dev/components/switch)
 > A square knob in a small-radius track, black and white.
@@ -64,13 +64,13 @@ Your words go into a small text file you can read and edit, `~/.config/buongusto
 
 ## Find your style in a theme
 
-Superheroes, posters, album covers: ask for the style of anything you saved.
+Posters, album covers, book jackets: ask for the style of anything you saved.
 
 ```
-/buongusto stile supereroi
+/buongusto stile copertine
 ```
 
-It opens the pictures you saved on that theme, separates what every comic does from what keeps coming back in your choices, and gives you up to three directions. Next to each one you find the pictures it comes from, how many were looked at, and a warning when it stands on just one. If they have no style in common, it says so.
+It opens the pictures you saved on that theme, separates what every cover does from what keeps coming back in your choices, and gives you up to three directions. Next to each one you find the pictures it comes from, how many were looked at, and a warning when it stands on just one. If they have no style in common, it says so.
 
 Pinterest is a good place to start. For a public board, the address is enough, with no sign-in:
 
@@ -132,11 +132,12 @@ To propose something, your agent reads the results it finds, so those pass throu
 | GitHub stars | with your own GitHub CLI |
 | X likes | from the official archive you download, or from the page while you are signed in |
 | Pinterest public boards | from what Pinterest shows of each board without signing in: the newest 50 or so pins and a few older ones |
-| Threads, Instagram and others | from their export or a page you opened, as a simple list. Newer and less tested |
+| Threads saved posts | from the page, in a browser where you are signed in: text, links and tags, without the pictures |
+| Instagram and others | from their export or a page you opened, as a simple list. Newer and less tested |
 | Single links | you paste them |
 | [Open UI](https://openui.lol) | public gallery, nothing to connect |
 
-X's terms restrict automated collection. The official archive is the safe way; reading the page is limited to 300 likes at a time, and the choice is yours.
+The terms of X and Threads restrict automated collection. Their official export is the safe way; reading the page is limited to 300 likes at a time on X and 100 saved posts on Threads, and the choice is yours.
 
 ## Copy well
 
@@ -152,6 +153,7 @@ skills/buongusto/
 ├── scripts/taste.py           the archive: no packages to install
 ├── scripts/panel.py           the page you open with `buongusto`
 ├── scripts/collect_x.js       reads likes already loaded in the page
+├── scripts/collect_threads.js reads saved posts already loaded in the page
 └── evals/                     four test cases
 ```
 
@@ -161,7 +163,7 @@ Optional extras: `ffmpeg` and `yt-dlp` to study videos, Pillow for contact sheet
 
 ## Italiano
 
-Una skill che costruisce le interfacce partendo da quello che ti piace già: le librerie con la tua stella su GitHub e i tuoi like. Quando manca un componente ne propone 2-4 con il link, aspetta la tua scelta e lo adatta al progetto. Legge una fonte solo dopo il tuo sì e tiene tutto sul tuo computer. Puoi parlarle in italiano: "che bottone metto?", "parti dai miei like", "aggiorna buongusto", "ricordati che non mi piace l'effetto vetro", "stile supereroi", "collega pinterest" con il link di una bacheca pubblica. Si usa dalla chat con il tuo agente. In più, se vuoi guardare da solo, c'è un pannello nel terminale: mostra le fonti, le collega e con `f` cerca in tutto quello che hai salvato. Chiedi "aggiungi il comando buongusto al terminale", poi scrivi `buongusto`.
+Una skill che costruisce le interfacce partendo da quello che ti piace già: le librerie con la tua stella su GitHub e i tuoi like. Quando manca un componente ne propone 2-4 con il link, aspetta la tua scelta e lo adatta al progetto. Legge una fonte solo dopo il tuo sì e tiene tutto sul tuo computer. Puoi parlarle in italiano: "che bottone metto?", "parti dai miei like", "aggiorna buongusto", "ricordati che non mi piace l'effetto vetro", "stile copertine", "collega pinterest" con il link di una bacheca pubblica. Si usa dalla chat con il tuo agente. In più, se vuoi guardare da solo, c'è un pannello nel terminale: mostra le fonti, le collega e con `f` cerca in tutto quello che hai salvato. Chiedi "aggiungi il comando buongusto al terminale", poi scrivi `buongusto`.
 
 ## Licence
 

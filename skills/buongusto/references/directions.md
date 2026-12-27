@@ -25,11 +25,11 @@ Wait for the choice before building. If the agent has design skills, hand the ch
 
 ## The style of a theme
 
-For "stile supereroi", "what drawing style do I like?", "the look of the posters I saved". The theme can be anything the user saved, fan art included. The answer describes **what they like about it**, not what the theme usually looks like.
+For "stile copertine", "what drawing style do I like?", "the look of the posters I saved". The theme can be anything the user saved, fan art included. The answer describes **what they like about it**, not what the theme usually looks like.
 
-1. **Gather.** `taste contact --about <words> --limit 48` makes numbered sheets of every saved picture on the theme and a `legend.json` with the links. Widen the words, in English and in the user's language: supereroi → `superhero supereroi marvel spider-man batman comic`. It matches loosely, so leave out what is off the theme. Without Pillow, `taste search <words> --media --everything`, then `taste media <id>`.
+1. **Gather.** `taste contact --about <words> --limit 48` makes numbered sheets of every saved picture on the theme and a `legend.json` with the links. Widen the words, in English and in the user's language: copertine di dischi → `album cover copertina disco vinyl record sleeve`. It matches loosely, so leave out what is off the theme. Without Pillow, `taste search <words> --media --everything`, then `taste media <id>`.
 2. **Look.** Open every sheet, then 5-8 of the strongest at full size with `taste media <id>`, from different authors when they are known. Never describe a style from titles, tags or what you know of the theme: a picture you did not open does not count.
-3. **Compare** line, shadow, colour (values sampled from the file), pose and framing, texture. Then split what you see in two: what belongs to the genre, true of any comic or poster, and what comes back in **this** user's choices. The second is the answer.
+3. **Compare** line, shadow, colour (values sampled from the file), pose and framing, texture. Then split what you see in two: what belongs to the genre, true of any cover or poster, and what comes back in **this** user's choices. The second is the answer.
 4. **Answer** with the traits, then up to three directions, your pick first. For each direction: the references it stands on, concrete choices, what keeps it from being generic.
 
 Four things are always said:
