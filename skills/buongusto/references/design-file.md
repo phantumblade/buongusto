@@ -1,6 +1,7 @@
 # The design file
 
 - [When](#when)
+- [One work is not enough](#one-work-is-not-enough)
 - [Write it](#write-it)
 - [Template](#template)
 - [If there is one already](#if-there-is-one-already)
@@ -13,6 +14,18 @@
 - **The user has chosen a direction** ([directions.md](directions.md#propose-a-direction)): write the file first, then the tokens in the code, then the page.
 - **They ask for it**: "make a design system from my likes", "fammi un design system dai miei like". With no direction chosen yet, propose 2-3 and wait, as always.
 - **Not for one component.** A single choice stays one line ([SKILL.md](../SKILL.md#6-record-the-choice)).
+
+## One work is not enough
+
+Colours, type, layout and motion all taken from one work make a copy of it, even without its logo and artwork. Several works by the same author count as one.
+
+**Before writing the file**, if everything would come from one work, stop and ask once, in two or three lines:
+- say that it all comes from one work, whose it is, and that the result may look too much like it;
+- offer two ways on: **add a second reference** by someone else (name one or two from the archive if they fit), or **keep part of it**, at most two of colours, type, layout and motion, and make the rest the project's own. Say which part you would keep.
+
+Write nothing until they answer. Their answer settles it for the project: do not ask again.
+
+Ask nothing when the work is the user's own, their company's or their client's brand, or clearly in the public domain, like a Hokusai print, and when they have already said how to handle it.
 
 ## Write it
 

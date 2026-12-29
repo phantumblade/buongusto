@@ -162,6 +162,8 @@ The terms of X and Threads restrict automated collection. Their official export 
 
 Every result shows its licence. If a library has none, the skill says to look and not copy. From a liked post it takes the principle, credits the designer, and leaves out logos, artwork and text.
 
+Colours, type, layout and motion all from one work would still be a copy. When a design system would stand on a single work by someone else, the skill stops and asks: add a second reference, or keep a part of it and change the rest?
+
 ## What is inside
 
 ```
@@ -174,7 +176,7 @@ skills/buongusto/
 ├── scripts/panel.py           the page you open with `buongusto`
 ├── scripts/collect_x.js       reads likes already loaded in the page
 ├── scripts/collect_threads.js reads saved posts already loaded in the page
-└── evals/                     six test cases
+└── evals/                     seven test cases
 ```
 
 You can use the archive without an agent too: `python3 skills/buongusto/scripts/taste.py find toggle --platform web`. It understands English and Italian words.
