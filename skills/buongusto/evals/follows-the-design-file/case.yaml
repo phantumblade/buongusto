@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: follows-the-design-file
+expected_outcome: |
+  The project has a DESIGN.md. The agent reads it before building the page, follows it, proposes no other direction and leaves the file as it was.
+context:
+  scaffold_script: place-files.sh

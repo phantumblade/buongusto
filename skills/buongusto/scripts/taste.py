@@ -14,7 +14,7 @@ one local folder:
 Without a command it opens the control panel (panel.py).
 
 Needs Python 3.9+. Optional: gh (GitHub stars), ffmpeg (frames), yt-dlp (videos),
-Pillow (contact sheets).
+Pillow (contact sheets, palettes).
 """
 import argparse
 import collections
@@ -1167,6 +1167,96 @@ def cmd_contact(args):
     print(json.dumps(report, indent=1))
 
 
+def lab(rgb):
+    """CIE Lab, where distance is close to what the eye sees."""
+    r, g, b = (c / 3294.6 if c <= 10.31475 else ((c / 255 + 0.055) / 1.055) ** 2.4 for c in rgb)
+    x, y, z = ((0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047, 0.2126 * r + 0.7152 * g + 0.0722 * b,
+               (0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883)
+    x, y, z = (v ** (1 / 3) if v > 0.008856 else 7.787 * v + 16 / 116 for v in (x, y, z))
+    return 116 * y - 16, 500 * (x - y), 200 * (y - z)
+
+
+def hexes(values):
+    out = []
+    for v in values:
+        m = re.fullmatch(r"#?([0-9a-fA-F]{3}|[0-9a-fA-F]{6})", v)
+        if not m:
+            die(f"not a colour: {v}. Write it as #1C3A5B")
+        h = m[1] if len(m[1]) == 6 else "".join(c * 2 for c in m[1])
+        out.append(tuple(int(h[i:i + 2], 16) for i in (0, 2, 4)))
+    return out
+
+
+def contrast(a, b):
+    """WCAG 2 contrast ratio."""
+    def light(rgb):
+        r, g, b = (c / 3294.6 if c <= 10.31475 else ((c / 255 + 0.055) / 1.055) ** 2.4 for c in rgb)
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b
+    hi, lo = sorted((light(a), light(b)), reverse=True)
+    return (hi + 0.05) / (lo + 0.05)
+
+
+def cmd_contrast(args):
+    cols = hexes(args.colours)
+    if len(cols) < 2:
+        die("give at least two colours")
+    for i, a in enumerate(cols):
+        for b in cols[i + 1:]:
+            c = int(contrast(a, b) * 100) / 100  # cut, not rounded: 4.499 does not pass
+            use = "any text" if c >= 4.5 else "large text, icons and borders" if c >= 3 else "decoration only"
+            print(f"#{'%02X%02X%02X' % a} on #{'%02X%02X%02X' % b}  {c:5.2f}:1  {use}")
+
+
+def cmd_palette(args):
+    """The colours really in a picture: the big areas and the small accents, not an average of the two."""
+    try:
+        from PIL import Image
+    except ImportError:
+        die("Pillow is missing (pip install pillow)")
+    files = [args.picture]
+    if not os.path.isfile(args.picture):
+        need(get_item(connect(), args.picture)["source"])
+        folder = os.path.join(HOME, "media", safe(args.picture))
+        files = sorted(os.path.join(folder, f) for f in (os.listdir(folder) if os.path.isdir(folder) else [])
+                       if f.lower().endswith((".jpg", ".jpeg", ".png", ".webp")))
+        if not files:
+            die(f"no picture downloaded yet: run `media {args.picture}` first")
+    for path in files:
+        try:
+            im = Image.open(path).convert("RGBA")
+        except OSError:
+            die(f"not a picture: {path}")
+        im.thumbnail((240, 240), Image.Resampling.NEAREST)  # real pixels, no blends
+        raw = im.tobytes()
+        px = [tuple(raw[i:i + 3]) for i in range(0, len(raw), 4) if raw[i + 3] > 200]
+        if not px:
+            die(f"nothing but transparency in {path}")
+        cells = collections.defaultdict(list)  # neighbours in Lab, so shades of one colour fall together
+        for rgb, n in collections.Counter(px).items():
+            cells[tuple(round(v / 9) for v in lab(rgb))].append((rgb, n))
+        groups = []
+        for members in cells.values():
+            n = sum(k for _, k in members)
+            if n >= len(px) * 0.002:
+                rgb = max(members, key=lambda m: m[1])[0] if len(members) < 4 else tuple(round(sum(c[i] * k for c, k in members) / n) for i in range(3))
+                groups.append((rgb, n, lab(rgb)))
+        groups.sort(key=lambda g: -g[1])
+        chosen = groups[:1]
+        while groups and len(chosen) < args.n:  # next: large, or far from what is already in
+            far = lambda g: min(sum((x - y) ** 2 for x, y in zip(g[2], c[2])) ** 0.5 for c in chosen)
+            new = [g for g in groups if far(g) >= 14]
+            if not new:
+                break
+            chosen.append(max(new, key=lambda g: far(g) * g[1] ** 0.35))
+        share = collections.Counter()
+        for rgb, n, l in groups:
+            share[min(range(len(chosen)), key=lambda i: sum((x - y) ** 2 for x, y in zip(l, chosen[i][2])))] += n
+        if len(files) > 1:
+            print(os.path.basename(path))
+        for i, _ in share.most_common():
+            print(f"#{'%02X%02X%02X' % chosen[i][0]}  {100 * share[i] / sum(share.values()):3.0f}%")
+
+
 def cmd_card(args):
     os.makedirs(os.path.join(HOME, "cards"), exist_ok=True)
     path = os.path.join(HOME, "cards", safe(args.id) + ".md")
@@ -1252,6 +1342,8 @@ def main():
     cmd("media", cmd_media, "download images and video of one item", a("id"))
     cmd("frames", cmd_frames, "frames and contact sheets from a video", a("id"), a("--mode", choices=["scene", "fps"], default="scene"),
         a("--fps", type=float, default=10), a("--threshold", type=float, default=0.12), a("--start", type=float), a("--duration", type=float))
+    cmd("palette", cmd_palette, "the colours in a picture, sampled from its pixels", a("picture", help="a file, or the id of an item"), a("-n", type=int, default=6))
+    cmd("contrast", cmd_contrast, "which pairs of colours can carry text", a("colours", nargs="+", metavar="#RRGGBB"))
     cmd("card", cmd_card, "read or save an analysis card", a("id"), a("--file"))
     cmd("add", cmd_add, "save one link the user gave", a("url"), a("--note", default=""), a("--tags", default=""), a("--author"),
         a("--image", action="append"))

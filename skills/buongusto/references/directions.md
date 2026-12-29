@@ -21,7 +21,7 @@ For "I want to make a footer", "give me ideas for the landing page", "restyle th
    - concrete choices: structure, type scale, colours, movement with measured values;
    - what keeps it from being generic.
 
-Wait for the choice before building. If the agent has design skills, hand the chosen direction to them.
+Wait for the choice before building. Then write it down as rules in the project's `DESIGN.md` ([design-file.md](design-file.md)), so the next page follows it too. If the agent has design skills, hand them the chosen direction and that file.
 
 ## The style of a theme
 
@@ -53,7 +53,7 @@ Read it as the person who has to rebuild it, not as the person describing it.
 What to extract:
 - **Structure**: grid, alignment, what dominates and by how much, recurring spacing as ratios, likely behaviour on a phone.
 - **Type**: family or genre, ratios between levels, weight, tracking, case.
-- **Colour**: 3-5 values sampled from the image, the role of each, contrast.
+- **Colour**: 3-5 values sampled from the image (`taste palette <id>`), the role of each, contrast (`taste contrast <hex> <hex>`).
 - **Movement**: what triggers it, what moves, what stays anchored, how it ends. Duration = frames ÷ fps. Fast at the start is ease-out; an overshoot is a spring. Say when a value is a guess.
 - **The detail that makes it theirs**: what a template version would lack.
 - **Take / leave**: principles can be taken. Logos, brand, illustrations and text stay with their author.

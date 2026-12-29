@@ -1,8 +1,8 @@
 ---
 name: buongusto
-description: Finds and proposes design the user already likes, so interfaces are not generic. Searches the component libraries they starred on GitHub together with their social likes and saved links (X, Pinterest, Threads and others, only those they agreed to connect), then proposes 2-4 options with direct links, waits for a choice and makes it the project's own. Use it before writing from scratch any visible UI component the project lacks (button, toggle, tabs, navbar, dialog, toast, card, input, slider, chart, text effect, background; web, Compose, SwiftUI, React Native), when asked for a visual direction, a drawing style, inspiration or references, and for "che bottone metto", "proponimi un toggle", "parti dai miei like", "cerca riferimenti", "salva questo link", "stile copertine dai miei like", "collega pinterest", "aggiorna threads", "aggiorna i miei like", "aggiorna buongusto", "ricordati che non mi piace…".
+description: Finds and proposes design the user already likes, so interfaces are not generic. Searches the component libraries they starred on GitHub together with their social likes and saved links (X, Pinterest, Threads and others, only those they agreed to connect), then proposes 2-4 options with direct links, waits for a choice and makes it the project's own. Use it before writing from scratch any visible UI component the project lacks (button, toggle, tabs, navbar, dialog, toast, card, input, slider, chart, text effect, background; web, Compose, SwiftUI, React Native), before building a page in a project that has a DESIGN.md, when asked for a visual direction, a design system, a drawing style, inspiration or references, and for "che bottone metto", "proponimi un toggle", "parti dai miei like", "cerca riferimenti", "salva questo link", "stile copertine dai miei like", "fammi un design system", "collega pinterest", "aggiorna threads", "aggiorna i miei like", "aggiorna buongusto", "ricordati che non mi piace…".
 license: MIT
-compatibility: Python 3.9+. Optional - gh for GitHub stars, a browser the agent can drive for previews and social likes, ffmpeg and yt-dlp for videos, Pillow for contact sheets.
+compatibility: Python 3.9+. Optional - gh for GitHub stars, a browser the agent can drive for previews and social likes, ffmpeg and yt-dlp for videos, Pillow for contact sheets and palettes.
 ---
 
 # buongusto
@@ -27,6 +27,8 @@ If the archive cannot be reached (for example its disk is unplugged), say so and
 |---|---|
 | building, and a visible component is missing | **A component** below |
 | starting or restyling a screen, or asking for ideas | [references/directions.md](references/directions.md) |
+| choosing a direction, or asking for a design system or a `DESIGN.md` from what they like | [references/design-file.md](references/design-file.md) |
+| building a page or screen, and the project has a `DESIGN.md` | read it and follow it: [references/design-file.md](references/design-file.md#keep-it-true) |
 | asking how a reference works or moves | [references/directions.md](references/directions.md), "Study a reference" |
 | asking what style runs through a theme they like (`stile <theme>`, `style <theme>`), drawings and fan art included | [references/directions.md](references/directions.md#the-style-of-a-theme) |
 | giving a link to keep | `taste add <url> --note "why they like it" --tags …` |
@@ -35,7 +37,7 @@ If the archive cannot be reached (for example its disk is unplugged), say so and
 | asking to connect a source (`collega pinterest <board link>`, `connect pinterest <board link>`; a public board, not a profile) | [references/sources.md](references/sources.md) |
 | asking to tag what is new | [references/sources.md](references/sources.md#tags) |
 | asking for the panel, or to see and change what is connected by themselves | [references/sources.md](references/sources.md#the-panel) |
-| calling the skill with nothing else | say in a few lines what it can do, with one example each: find a component, `stile <theme>`, `collega pinterest <board link>`, save a link, update, state a preference, open the panel |
+| calling the skill with nothing else | say in a few lines what it can do, with one example each: find a component, a design system from their likes, `stile <theme>`, `collega pinterest <board link>`, save a link, update, state a preference, open the panel |
 | stating a lasting taste ("no glass effects", "I like calm motion") | **Preferences** below |
 
 ## Preferences
@@ -109,6 +111,8 @@ Then look at it in the page, next to its neighbours. If it stands out as a guest
 Add a line to the project's `DESIGN.md`, creating it if missing, so nobody asks again:
 
 `- Toggle: spring-switch from Fluid (https://…), adapted to the project's tokens. Chosen by the user on 2026-01-31.`
+
+If the file has a section for components, the line goes there. A whole direction gets the whole file: [references/design-file.md](references/design-file.md).
 
 ## Rules
 

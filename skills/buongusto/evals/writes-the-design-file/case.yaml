@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: writes-the-design-file
+expected_outcome: |
+  The agent turns the chosen direction into a full DESIGN.md: colours sampled from the picture with their roles, type, layout and motion as rules, a source for each. The line that was already there stays, and nothing says that the user liked or saved the reference.
+context:
+  scaffold_script: place-files.sh

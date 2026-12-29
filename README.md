@@ -4,6 +4,8 @@
 
 # buongusto
 
+https://github.com/user-attachments/assets/22dca871-b466-4049-82d1-7ddb8d9e5e7b
+
 **A skill for AI coding agents that builds your interface from design you already like, instead of the average of everything.**
 
 You star component libraries on GitHub and never open them again. You like beautiful interfaces on X and never find them again. Meanwhile your agent draws the same grey toggle as everyone else's.
@@ -37,6 +39,7 @@ It asks which sources you allow, reads your stars, finds the component libraries
 
 - "Which toggle should I use here?"
 - "Give me three directions for the landing page, starting from my likes."
+- "Make a design system from the one I picked."
 - "How does the animation in this post work?"
 - "Save this link, I like the type."
 - "What drawing style runs through the album covers I saved?"
@@ -53,6 +56,22 @@ Asked for a notifications toggle on a dark, calm settings page with small corner
 You choose, and only then does it write code. It adapts the piece to your colours, corners, type and motion, and notes the choice in your project's `DESIGN.md` so it never asks twice.
 
 If your project already has that component, it uses it and says nothing.
+
+## From a like to a design system
+
+Ask for a direction and you get two or three, each with the likes it stands on. Pick one, and before any page is built the skill writes it down in your project's `DESIGN.md`:
+
+| In the file | For example |
+|---|---|
+| **Colours**, taken from the pixels of the picture, each with a role | background `#F2E6CF`, text `#1C3A5B`, contrast 9.4:1 |
+| **Type** | one face for titles, one for text, with sizes and spacing |
+| **Layout** | what dominates and by how much, columns, margins, phone |
+| **Components** | the ones already chosen, and the corners, borders and states they share |
+| **Motion** | what moves, for how long, with which curve |
+
+Next to each choice is where it comes from: a reference with its author and link, your project, or the agent's own choice where the reference shows nothing. So that every agent reads it before the next page, one line goes in your `AGENTS.md` or `CLAUDE.md`: the skill adds it, or asks first if you have neither file.
+
+If you already have a `DESIGN.md`, its lines stay. The file never says what you liked or saved.
 
 ## Tell it what you like
 
@@ -149,21 +168,22 @@ Every result shows its licence. If a library has none, the skill says to look an
 skills/buongusto/
 ├── SKILL.md                   what the agent follows
 ├── references/directions.md   directions, the style of a theme, studying a reference
+├── references/design-file.md  writing the chosen direction in DESIGN.md
 ├── references/sources.md      connecting, updating and tagging sources
 ├── scripts/taste.py           the archive: no packages to install
 ├── scripts/panel.py           the page you open with `buongusto`
 ├── scripts/collect_x.js       reads likes already loaded in the page
 ├── scripts/collect_threads.js reads saved posts already loaded in the page
-└── evals/                     four test cases
+└── evals/                     six test cases
 ```
 
 You can use the archive without an agent too: `python3 skills/buongusto/scripts/taste.py find toggle --platform web`. It understands English and Italian words.
 
-Optional extras: `ffmpeg` and `yt-dlp` to study videos, Pillow for contact sheets.
+Optional extras: `ffmpeg` and `yt-dlp` to study videos, Pillow for contact sheets and for reading colours from pictures.
 
 ## Italiano
 
-Una skill che costruisce le interfacce partendo da quello che ti piace già: le librerie con la tua stella su GitHub e i tuoi like. Quando manca un componente ne propone 2-4 con il link, aspetta la tua scelta e lo adatta al progetto. Legge una fonte solo dopo il tuo sì e tiene tutto sul tuo computer. Puoi parlarle in italiano: "che bottone metto?", "parti dai miei like", "aggiorna buongusto", "ricordati che non mi piace l'effetto vetro", "stile copertine", "collega pinterest" con il link di una bacheca pubblica. Si usa dalla chat con il tuo agente. In più, se vuoi guardare da solo, c'è un pannello nel terminale: mostra le fonti, le collega e con `f` cerca in tutto quello che hai salvato. Chiedi "aggiungi il comando buongusto al terminale", poi scrivi `buongusto`.
+Una skill che costruisce le interfacce partendo da quello che ti piace già: le librerie con la tua stella su GitHub e i tuoi like. Quando manca un componente ne propone 2-4 con il link, aspetta la tua scelta e lo adatta al progetto. Quando scegli una direzione, scrive il design system completo in `DESIGN.md`: colori, caratteri, layout, componenti e movimento, ognuno con la sua provenienza, così anche le pagine dopo restano coerenti. Legge una fonte solo dopo il tuo sì e tiene tutto sul tuo computer. Puoi parlarle in italiano: "che bottone metto?", "parti dai miei like", "aggiorna buongusto", "ricordati che non mi piace l'effetto vetro", "stile copertine", "fammi un design system", "collega pinterest" con il link di una bacheca pubblica. Si usa dalla chat con il tuo agente. In più, se vuoi guardare da solo, c'è un pannello nel terminale: mostra le fonti, le collega e con `f` cerca in tutto quello che hai salvato. Chiedi "aggiungi il comando buongusto al terminale", poi scrivi `buongusto`.
 
 ## Licence
 
